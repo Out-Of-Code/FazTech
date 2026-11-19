@@ -44,10 +44,13 @@ public class RoomPlacement : MonoBehaviour
 
     void Update()
     {
-        Vector3 MousePos = Input.mousePosition;
-        MousePos.z = 10;
-        WorldMousePos = Camera.main.ScreenToWorldPoint(MousePos);
-        WorldMousePos.z = 0;
+        Ray mouseRay = Camera.main.ScreenPointToRay(Input.mousePosition);
+        Plane placementPlane = new Plane(Vector3.up, Vector3.zero);
+
+        if (placementPlane.Raycast(mouseRay, out float Distance))
+        {
+            WorldMousePos = mouseRay.GetPoint(Distance);
+        }
         if (Input.GetMouseButtonDown(0) && !EventSystem.current.IsPointerOverGameObject())
         {
             print("Mouse Down");
@@ -315,9 +318,9 @@ public class RoomPlacement : MonoBehaviour
 
             // If blocked, try moving along each axis separately.
             Vector3 horizontal = new Vector3(step.x, 0, 0);
-            Vector3 vertical = new Vector3(0, step.y, 0);
+            Vector3 vertical = new Vector3(0, 0, step.z);
 
-            if (Mathf.Abs(step.x) >= Mathf.Abs(step.y))
+            if (Mathf.Abs(step.x) >= Mathf.Abs(step.z))
             {
                 TryMoveGroup(horizontal);
                 TryMoveGroup(vertical);
@@ -407,10 +410,10 @@ public class RoomPlacement : MonoBehaviour
         float angle = Vector3.SignedAngle(
             movingNode.transform.right,
             -stationaryNode.transform.right,
-            Vector3.forward
+            Vector3.up
         );
 
-        Quaternion rotation = Quaternion.AngleAxis(angle, Vector3.forward);
+        Quaternion rotation = Quaternion.AngleAxis(angle, Vector3.up);
         Vector3 pivot = movingNode.transform.parent.position;
 
         foreach (Transform room in movingGroup)
@@ -481,7 +484,7 @@ public class RoomPlacement : MonoBehaviour
         GameObject newRoom = Instantiate(
             roomData.RoomPrefab,
             position,
-            Quaternion.identity
+            Quaternion.Euler(90f, 0f, 0f)
         );
 
         RegisterRoom(newRoom);
@@ -566,7 +569,7 @@ public class RoomPlacement : MonoBehaviour
         GameObject OldOffice = room.RoomTransform.gameObject;
         IsolateOffice();
         RemoveSpawnedRoom(OldOffice);
-        GameObject spawnedOffice = Instantiate(NewOffice, new Vector3(0, 0, 0), Quaternion.identity);
+        GameObject spawnedOffice = Instantiate(NewOffice, new Vector3(0, 0, 0), Quaternion.Euler(90f, 0f, 0f));
         RegisterRoom(spawnedOffice);
         MoveOverlappingGroups(spawnedOffice);
     }
@@ -660,11 +663,11 @@ public class RoomPlacement : MonoBehaviour
         {
             for (int x = -loops; x <= loops; x++)
             {
-                for (int y = -loops; y <= loops; y++)
+                for (int z = -loops; z <= loops; z++)
                 {
-                    if (Mathf.Abs(x) != loops && Mathf.Abs(y) != loops)
+                    if (Mathf.Abs(x) != loops && Mathf.Abs(z) != loops)
                         continue;
-                    if (TryPlaceGroupAtOffset(group, new Vector3(x, y, 0)))
+                    if (TryPlaceGroupAtOffset(group, new Vector3(x, 0, z)))
                     {
                         return true;
                     }

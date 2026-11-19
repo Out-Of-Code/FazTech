@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RoomInfo
   DisplayName: FNaF 1 RIGHT HALL
   RoomPrefab: {fileID: 4346425907499630348, guid: c0c233b94b809734785d1ac98bae0c43, type: 3}
+  NightPrefab: {fileID: 3078822033367569808, guid: cbfce8a486a4b134cbab92a9b3677c0c, type: 3}
   StartingQuantity: 1

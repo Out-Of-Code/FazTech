@@ -2,6 +2,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using NaughtyAttributes;
+using FazTech.AIDictionary;
 
 [CreateAssetMenu(
     fileName = "New Animatronic Personality",

@@ -1,9 +1,21 @@
+using System;
 using UnityEngine;
 using UnityEngine.Events;
 using TMPro;
 using UnityEngine.SceneManagement;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
+
 public class NightManager : MonoBehaviour
 {
+    [Header("Room Generation")]
+    [SerializeField] private RoomDatabase RoomDatabase;
+
+    private GameSave LoadedSave;
+    private Dictionary<string, GameObject> SpawnedRooms = new();
+    
+    
     [Header("Night Settings")]
     [SerializeField] private float NightDuration = 360f;
     public int SelectedNight = 1;
@@ -21,14 +33,110 @@ public class NightManager : MonoBehaviour
     
     [Header("Misc.")]
     public SimpleFPSController Player;
+
+    public CameraSystem cameraSystem;
+    [SerializeField] private CameraMapGenerator CameraMapGenerator;
     
     private float TimeRemaining;
     private bool NightOver = false;
 
+    public void LoadPizzeria()
+    {
+        string PathName = Path.Combine(Application.persistentDataPath, "playerSave.json");
+        if (File.Exists(PathName))
+        {
+            string fileraw = File.ReadAllText(PathName);
+            LoadedSave = JsonUtility.FromJson<GameSave>(fileraw);
+            if (LoadedSave == null || LoadedSave.Pizzeria == null)
+            {
+                Debug.LogError("Save data is invalid!");
+                return;
+            }
+
+            foreach (SavedRoom room in LoadedSave.Pizzeria.Rooms)
+            {
+                Quaternion NightRotation = Quaternion.Euler(
+                    0f,
+                    room.Rotation.eulerAngles.y,
+                    room.Rotation.eulerAngles.z
+                );
+
+                GameObject RoomSpawn = Instantiate(
+                    RoomDatabase.GetNightPrefab(room.RoomID),
+                    room.Position,
+                    NightRotation
+                );
+                SpawnedRooms.Add(room.InstanceID, RoomSpawn);
+            }
+
+            foreach (SavedRoom room in LoadedSave.Pizzeria.Rooms)
+            {
+                GameObject RoomSpawn = SpawnedRooms[room.InstanceID];
+                ConnectRooms(room, RoomSpawn);
+            }
+            
+            return;
+        }
+        Debug.LogError("Path does not exist at " + PathName + "!");
+    }
+
+    public void ConnectRooms(SavedRoom room, GameObject RoomSpawn)
+    {
+        RoomNode[] nodes = RoomSpawn.GetComponentsInChildren<RoomNode>();
+        foreach (SavedNodeConnection connection in room.Connections)
+        {
+            GameObject destRoom;
+            SpawnedRooms.TryGetValue(connection.ConnectedRoomInstanceID, out destRoom);
+            if (destRoom == null)
+                continue;
+            RoomNode[] connectedNodes = destRoom.GetComponentsInChildren<RoomNode>();
+            RoomNode CurrentNode = nodes[connection.NodeIndex]; /* retrieve using NodeIndex */;
+            RoomNode DestinationNode = connectedNodes[connection.ConnectedNodeIndex];/* retrieve using ConnectedNodeIndex */;
+
+            CurrentNode.ConnectedNode = DestinationNode;
+            DestinationNode.ConnectedNode = CurrentNode;
+            NodeInfo[] AINodes = RoomSpawn.GetComponentsInChildren<NodeInfo>();
+            NodeInfo[] DestAINodes = destRoom.GetComponentsInChildren<NodeInfo>();
+            foreach (NodeInfo nodeInfo in AINodes)
+            {
+                if (nodeInfo.ExitNode == null || !nodeInfo.ExitNode.Contains(CurrentNode))
+                    continue;
+
+                foreach (NodeInfo destNodeInfo in DestAINodes)
+                {
+                    if (destNodeInfo.ExitNode == null || !destNodeInfo.ExitNode.Contains(DestinationNode))
+                        continue;
+
+                    ConnectedNode CurrentConnection = new ConnectedNode
+                    {
+                        Node = destNodeInfo.gameObject,
+                        Connection = CurrentNode.Connection
+                    };
+
+                    ConnectedNode DestConnection = new ConnectedNode
+                    {
+                        Node = nodeInfo.gameObject,
+                        Connection = DestinationNode.Connection
+                    };
+
+                    nodeInfo.ConnectedNodes.Add(CurrentConnection);
+                    destNodeInfo.ConnectedNodes.Add(DestConnection);
+                }
+            }
+// Connect both directions
+        }
+    }
+    
     void Awake()
     {
+        LoadPizzeria();
+
+        GetComponent<WallGapDetector>()?.SetRooms(SpawnedRooms.Values);
+
         SelectedNight = PlayerPrefs.GetInt("SelectedNight", 1);
         TimeRemaining = NightDuration;
+        cameraSystem.InitializeCameras(SpawnedRooms.Values);
+        CameraMapGenerator.GenerateMap(SpawnedRooms.Values);
     }
 
     void Update()

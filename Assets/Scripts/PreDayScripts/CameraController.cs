@@ -2,36 +2,66 @@ using UnityEngine;
 
 public class CameraController : MonoBehaviour
 {
-    private Vector3 MousePos;
-    private Vector3 PreviousMousePos;
-    private Vector3 WorldMousePos;
-    private Vector3 NewWorldMousePos;
-    private Vector3 MouseMoveDistance;
-    private float MouseScrollAmount;
     public float MouseScrollSensitivity = 10;
     public float MinZoom = 0.1f;
     public float MaxZoom = 15f;
+
+    private Camera Cam;
+    private Vector3 PreviousMouseWorldPos;
+
+    void Awake()
+    {
+        Cam = Camera.main;
+    }
+
     void Update()
     {
-        MouseScrollAmount = Input.GetAxis("Mouse ScrollWheel") * MouseScrollSensitivity;
-        WorldMousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Camera.main.orthographicSize = Mathf.Clamp(Camera.main.orthographicSize - MouseScrollAmount, MinZoom, MaxZoom);
-        NewWorldMousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        WorldMousePos.z = 10;
-        NewWorldMousePos.z = 10;
-        Camera.main.transform.position += WorldMousePos-NewWorldMousePos;
-        PreviousMousePos = MousePos;
-        MousePos = Input.mousePosition * (2*Camera.main.orthographicSize/Screen.height);
-        MousePos.z = 10;
+        HandleZoom();
+        HandlePanning();
+    }
+
+    Vector3 GetMouseWorldPosition()
+    {
+        Ray ray = Cam.ScreenPointToRay(Input.mousePosition);
+        Plane plane = new Plane(Vector3.up, Vector3.zero);
+
+        if (plane.Raycast(ray, out float distance))
+            return ray.GetPoint(distance);
+
+        return Cam.transform.position;
+    }
+
+    void HandleZoom()
+    {
+        Vector3 BeforeZoom = GetMouseWorldPosition();
+
+        float ScrollAmount = Input.GetAxis("Mouse ScrollWheel") * MouseScrollSensitivity;
+
+        Cam.orthographicSize = Mathf.Clamp(
+            Cam.orthographicSize - ScrollAmount,
+            MinZoom,
+            MaxZoom
+        );
+
+        Vector3 AfterZoom = GetMouseWorldPosition();
+
+        Cam.transform.position += BeforeZoom - AfterZoom;
+    }
+
+    void HandlePanning()
+    {
         if (Input.GetMouseButtonDown(2))
         {
-            PreviousMousePos = MousePos;
+            PreviousMouseWorldPos = GetMouseWorldPosition();
         }
 
         if (Input.GetMouseButton(2))
         {
-            MouseMoveDistance = PreviousMousePos - MousePos;
-            Camera.main.transform.position += MouseMoveDistance;
+            Vector3 CurrentMouseWorldPos = GetMouseWorldPosition();
+
+            Cam.transform.position += PreviousMouseWorldPos - CurrentMouseWorldPos;
+
+            PreviousMouseWorldPos = GetMouseWorldPosition();
         }
     }
 }

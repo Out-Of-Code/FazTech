@@ -9,12 +9,19 @@ using UnityEngine.SceneManagement;
 [Serializable]
 public class GameSave
 {
-    public PizzeriaSave Pizzeria = new PizzeriaSave();
+    public PizzeriaSave Pizzeria = new();
 
+    public List<AnimatronicSave> AnimatronicSaves = new();
     // Future:
     // public int Money;
     // public List<string> Unlocks;
     // public ...
+}
+
+[Serializable]
+public class AnimatronicSave
+{
+    public OwnedAnimatronic Animatronic;
 }
 
 [Serializable]
@@ -30,7 +37,16 @@ public class SavedRoom
     public string InstanceID;
     public Vector3 Position;
     public Quaternion Rotation;
+
     public List<SavedNodeConnection> Connections = new();
+    public List<SavedAnimatronicAssignment> Animatronics = new();
+}
+
+[Serializable]
+public class SavedAnimatronicAssignment
+{
+    public string AnimatronicID;
+    public string NodeID;
 }
 
 [Serializable]

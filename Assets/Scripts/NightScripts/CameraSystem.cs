@@ -3,12 +3,22 @@ using UnityEngine.Events;
 using UnityEngine.PlayerLoop;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using System.Collections.Generic;
+using TMPro;
 
+public class SecurityCameraInfo
+{
+    public Camera Camera;
+    public Transform Room;
+
+    public GameObject CameraObject => Camera.transform.parent.gameObject;
+}
 public class CameraSystem : MonoBehaviour
 {
     [Header("Camera Setup")]
-    [SerializeField] private Camera[] SecurityCameras;
+    private List<SecurityCameraInfo> SecurityCameras = new List<SecurityCameraInfo>();
     [SerializeField] private RenderTexture CameraFeedTexture;
+
 
     [Header("UI")]
     [SerializeField] private GameObject CameraFeed;
@@ -19,21 +29,49 @@ public class CameraSystem : MonoBehaviour
     
     public SimpleFPSController Player;
 
-    private int CurrentCameraIndex = 1;
+    private int CurrentCameraIndex = 0;
     private bool CamerasOpen = false;
     private bool CanUse = true;
     private GameObject currentCameraButton;
     
     void Start()
     {
+        CameraDisplay.texture = CameraFeedTexture;
         CameraFeed.SetActive(false);
+    }
+    public void InitializeCameras(IEnumerable<GameObject> spawnedRooms)
+    {
+        SecurityCameras.Clear();
 
-        foreach (Camera Cam in SecurityCameras)
+        foreach (GameObject room in spawnedRooms)
         {
-            if (Cam != null)
-                
-                Cam.transform.parent.gameObject.SetActive(false);
+            if (room == null)
+                continue;
+
+            Camera[] cameras = room.GetComponentsInChildren<Camera>(true);
+
+            foreach (Camera cam in cameras)
+            {
+                if (cam == null || cam == Camera.main)
+                    continue;
+
+                SecurityCameraInfo info = new SecurityCameraInfo
+                {
+                    Camera = cam,
+                    Room = room.transform
+                };
+
+                SecurityCameras.Add(info);
+                Debug.Log(
+                    $"Registered {cam.transform.parent.name} | " +
+                    $"Object Active: {cam.gameObject.activeInHierarchy} | " +
+                    $"Camera Enabled: {cam.enabled}"
+                );
+                cam.targetTexture = CameraFeedTexture;
+            }
         }
+
+        CurrentCameraIndex = 0;
     }
 
     private void Update()
@@ -69,21 +107,24 @@ public class CameraSystem : MonoBehaviour
         CamerasOpen = false;
         CameraFeed.SetActive(false);
 
-        foreach (Camera Cam in SecurityCameras)
+        foreach (SecurityCameraInfo info in SecurityCameras)
         {
-            if (Cam != null)
-                Cam.transform.parent.gameObject.SetActive(false);
+            if (info.Camera != null)
+                info.CameraObject.SetActive(false);
         }
+
         Player.canMove = true;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
-
     public void NextCamera()
     {
+        if (SecurityCameras.Count == 0)
+            return;
+
         CurrentCameraIndex++;
 
-        if (CurrentCameraIndex >= SecurityCameras.Length)
+        if (CurrentCameraIndex >= SecurityCameras.Count)
             CurrentCameraIndex = 0;
 
         if (CamerasOpen)
@@ -92,10 +133,13 @@ public class CameraSystem : MonoBehaviour
 
     public void PreviousCamera()
     {
+        if (SecurityCameras.Count == 0)
+            return;
+
         CurrentCameraIndex--;
 
         if (CurrentCameraIndex < 0)
-            CurrentCameraIndex = SecurityCameras.Length - 1;
+            CurrentCameraIndex = SecurityCameras.Count - 1;
 
         if (CamerasOpen)
             ShowCamera(CurrentCameraIndex);
@@ -103,41 +147,56 @@ public class CameraSystem : MonoBehaviour
 
     private void ShowCamera(int Index)
     {
-        foreach (Camera Cam in SecurityCameras)
+        if (Index < 0 || Index >= SecurityCameras.Count)
+            return;
+
+        foreach (SecurityCameraInfo info in SecurityCameras)
         {
-            if (Cam != null)
-                Cam.transform.parent.gameObject.SetActive(false);
+            if (info.Camera == null)
+                continue;
+
+            info.CameraObject.SetActive(false);
         }
 
-        GameObject SelectedCamera = SecurityCameras[Index-1].transform.parent.gameObject;
+        SecurityCameraInfo selectedInfo = SecurityCameras[Index];
 
-        if (SelectedCamera != null)
-        {
-            SelectedCamera.SetActive(true);
-        }
+        selectedInfo.CameraObject.SetActive(true);
+        selectedInfo.Camera.enabled = true;
+
+        Debug.Log(
+            $"Showing {selectedInfo.CameraObject.name} | " +
+            $"Parent Active: {selectedInfo.CameraObject.activeInHierarchy} | " +
+            $"Camera Enabled: {selectedInfo.Camera.enabled}"
+        );
     }
     
-    public void SelectCamera(int Index)
+
+    public void SelectCamera(Camera selectedCamera)
     {
-        if (!CamerasOpen || !CanUse)
+        Debug.Log("Map button clicked: " + selectedCamera.name);
+        Debug.Log("CamerasOpen: " + CamerasOpen);
+        Debug.Log("Registered cameras: " + SecurityCameras.Count);
+
+        if (!CamerasOpen || !CanUse || selectedCamera == null)
             return;
 
-        if (Index < 0 || Index >= SecurityCameras.Length+1)
-            return;
-        if (currentCameraButton)
+        for (int i = 0; i < SecurityCameras.Count; i++)
         {
-            currentCameraButton.GetComponent<Image>().color = Color.white;
+            SecurityCameraInfo info = SecurityCameras[i];
+
+            Debug.Log("Checking: " + info.Camera.name);
+
+            if (info.Camera == selectedCamera)
+            {
+                Debug.Log("FOUND CAMERA AT INDEX: " + i);
+
+                CurrentCameraIndex = i;
+                ShowCamera(CurrentCameraIndex);
+                return;
+            }
         }
 
-        currentCameraButton = EventSystem.current.currentSelectedGameObject;
-        currentCameraButton.GetComponent<Image>().color = Color.green;
-        CurrentCameraIndex = Index;
-        ShowCamera(CurrentCameraIndex);
-        print("Showing " + SecurityCameras[Index-1].transform.parent.transform.name);
+        Debug.LogWarning("SELECTED CAMERA WAS NOT FOUND!");
     }
 
-    public void DisableCamera()
-    {
-        CanUse = false;
-    }
 }

@@ -126,7 +126,7 @@ GameObject:
   - component: {fileID: 3618803762823039284}
   - component: {fileID: 4581509599042524415}
   m_Layer: 0
-  m_Name: RightDoorNode
+  m_Name: OfficeDoorNode
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

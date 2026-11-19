@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NaughtyAttributes;
+using FazTech.AIDictionary;
 using UnityEngine.Events;
 using Random = UnityEngine.Random;
 

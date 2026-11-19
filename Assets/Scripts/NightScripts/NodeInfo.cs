@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using FazTech.AIDictionary;
 
 public enum AnimatronicAiType
 {
@@ -23,6 +24,10 @@ public class ConnectedNode
 
 public class NodeInfo : MonoBehaviour
 {
+    public string NodeID;
+    public List<AnimatronicType> AllowedTypes =
+        new List<AnimatronicType> { AnimatronicType.None };
+    
     public NodePrefab[] NodePrefabs;
     public List<ConnectedNode> ConnectedNodes = new List<ConnectedNode>();
     public RoomNode[] ExitNode;

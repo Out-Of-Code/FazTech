@@ -10,8 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d87dd25f4b5c2ae4abe5ad20541139fc, type: 3}
-  m_Name: FNaF1_BackRoom_Data
+  m_Name: FNaF1_LeftHall_Data
   m_EditorClassIdentifier: Assembly-CSharp::RoomInfo
-  DisplayName: FNaF 1 BACK ROOM
-  RoomPrefab: {fileID: 7113378600702396803, guid: e315ccecb1f532b418609a3aa601d417, type: 3}
+  DisplayName: FNaF 1 LEFT HALL
+  RoomPrefab: {fileID: 8059677287542652947, guid: 9867d8ba85c5d2e4c8da346dca7a2817, type: 3}
+  NightPrefab: {fileID: 6662729182727823641, guid: 03794a64ff4cc8948961c67b90d34113, type: 3}
   StartingQuantity: 1
