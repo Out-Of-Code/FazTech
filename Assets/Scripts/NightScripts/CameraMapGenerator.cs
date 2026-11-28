@@ -212,7 +212,7 @@ public class CameraMapGenerator : MonoBehaviour
                 TMP_Text buttonText = button.GetComponentInChildren<TMP_Text>();
 
                 if (buttonText != null)
-                    buttonText.text = cameraName;
+                    buttonText.text = cameraName.Replace("_", " ");
                 Debug.Log("Button text found: " + buttonText.text);
                 Debug.Log("Camera name: " + cameraName);
 

@@ -3955,6 +3955,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5524989140368819859, guid: 1fec26377f638684283eba3068de269e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.3750004
+      objectReference: {fileID: 0}
+    - target: {fileID: 5524989140368819859, guid: 1fec26377f638684283eba3068de269e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.50000006
+      objectReference: {fileID: 0}
+    - target: {fileID: 5869473735127831161, guid: 1fec26377f638684283eba3068de269e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.375
+      objectReference: {fileID: 0}
     - target: {fileID: 6906914198264704425, guid: 1fec26377f638684283eba3068de269e, type: 3}
       propertyPath: m_Name
       value: FNaF1_Office

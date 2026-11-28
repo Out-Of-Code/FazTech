@@ -3962,6 +3962,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13b173454a3984d4aa852d047a7cb9ea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WallGapDetector
+  MaxFaceSeparation: 2
+  FillerWallPrefab: {fileID: 330883847071002346, guid: 461184a7aeb2f4c4b9f7031ac35e56a5, type: 3}
+  NodeHeightOffset: 19
+  MaxDoorHalfWidth: 10
+  FillerWallHeight: 3
+  FillerWallThickness: 0.5
+  ForwardOffset: 0
+  RightOffset: 0
+  UpOffset: 0
 --- !u!224 &1691039698 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8145391555753351099, guid: 295c5268c503eff4798cb6337194cbb5, type: 3}
