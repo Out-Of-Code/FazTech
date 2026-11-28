@@ -17,13 +17,9 @@ public class OfficeLight : MonoBehaviour
             IsOn = !IsOn;
             TargetLight.gameObject.SetActive(IsOn);
             if (IsOn)
-            {
                 OnLightSetOn.Invoke();
-            }
             else
-            {
                 OnLightSetOff.Invoke();
-            }
         }
     }
 

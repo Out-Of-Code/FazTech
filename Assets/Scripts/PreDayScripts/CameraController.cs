@@ -9,33 +9,33 @@ public class CameraController : MonoBehaviour
     private Camera Cam;
     private Vector3 PreviousMouseWorldPos;
 
-    void Awake()
+    private void Awake()
     {
         Cam = Camera.main;
     }
 
-    void Update()
+    private void Update()
     {
         HandleZoom();
         HandlePanning();
     }
 
-    Vector3 GetMouseWorldPosition()
+    private Vector3 GetMouseWorldPosition()
     {
-        Ray ray = Cam.ScreenPointToRay(Input.mousePosition);
-        Plane plane = new Plane(Vector3.up, Vector3.zero);
+        var ray = Cam.ScreenPointToRay(Input.mousePosition);
+        var plane = new Plane(Vector3.up, Vector3.zero);
 
-        if (plane.Raycast(ray, out float distance))
+        if (plane.Raycast(ray, out var distance))
             return ray.GetPoint(distance);
 
         return Cam.transform.position;
     }
 
-    void HandleZoom()
+    private void HandleZoom()
     {
-        Vector3 BeforeZoom = GetMouseWorldPosition();
+        var BeforeZoom = GetMouseWorldPosition();
 
-        float ScrollAmount = Input.GetAxis("Mouse ScrollWheel") * MouseScrollSensitivity;
+        var ScrollAmount = Input.GetAxis("Mouse ScrollWheel") * MouseScrollSensitivity;
 
         Cam.orthographicSize = Mathf.Clamp(
             Cam.orthographicSize - ScrollAmount,
@@ -43,21 +43,18 @@ public class CameraController : MonoBehaviour
             MaxZoom
         );
 
-        Vector3 AfterZoom = GetMouseWorldPosition();
+        var AfterZoom = GetMouseWorldPosition();
 
         Cam.transform.position += BeforeZoom - AfterZoom;
     }
 
-    void HandlePanning()
+    private void HandlePanning()
     {
-        if (Input.GetMouseButtonDown(2))
-        {
-            PreviousMouseWorldPos = GetMouseWorldPosition();
-        }
+        if (Input.GetMouseButtonDown(2)) PreviousMouseWorldPos = GetMouseWorldPosition();
 
         if (Input.GetMouseButton(2))
         {
-            Vector3 CurrentMouseWorldPos = GetMouseWorldPosition();
+            var CurrentMouseWorldPos = GetMouseWorldPosition();
 
             Cam.transform.position += PreviousMouseWorldPos - CurrentMouseWorldPos;
 

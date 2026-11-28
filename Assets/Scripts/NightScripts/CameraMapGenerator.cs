@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -6,48 +5,44 @@ using UnityEngine.UI;
 
 public class CameraMapGenerator : MonoBehaviour
 {
-    [Header("UI References")]
-    [SerializeField] private RectTransform MapContent;
+    [Header("UI References")] [SerializeField]
+    private RectTransform MapContent;
+
     [SerializeField] private Button CameraButtonPrefab;
     [SerializeField] private CameraSystem CameraSystem;
 
-    [Header("Map Settings")]
-    [SerializeField] private float PixelsPerWorldUnit = 100f;
-    [SerializeField] private float Padding = 1f;
-    [SerializeField] private Vector2 CameraButtonSize = new Vector2(100, 60);
+    [Header("Map Settings")] [SerializeField]
+    private float PixelsPerWorldUnit = 100f;
 
-    private class RoomMapData
-    {
-        public SpriteRenderer MapRenderer;
-        public List<Camera> Cameras = new List<Camera>();
-    }
+    [SerializeField] private float Padding = 1f;
+    [SerializeField] private Vector2 CameraButtonSize = new(100, 60);
 
     public void GenerateMap(IEnumerable<GameObject> spawnedRooms)
     {
-        List<GameObject> Rooms = new List<GameObject>(spawnedRooms);
+        var Rooms = new List<GameObject>(spawnedRooms);
         // Clear any previously generated map objects.
-        for (int i = MapContent.childCount - 1; i >= 0; i--)
+        for (var i = MapContent.childCount - 1; i >= 0; i--)
             Destroy(MapContent.GetChild(i).gameObject);
 
-        List<RoomMapData> RoomMaps = new List<RoomMapData>();
-        List<Camera> AllCameras = new List<Camera>();
+        var RoomMaps = new List<RoomMapData>();
+        var AllCameras = new List<Camera>();
 
-        float MinX = float.PositiveInfinity;
-        float MaxX = float.NegativeInfinity;
-        float MinZ = float.PositiveInfinity;
-        float MaxZ = float.NegativeInfinity;
+        var MinX = float.PositiveInfinity;
+        var MaxX = float.NegativeInfinity;
+        var MinZ = float.PositiveInfinity;
+        var MaxZ = float.NegativeInfinity;
 
-        foreach (GameObject room in spawnedRooms)
+        foreach (var room in spawnedRooms)
         {
             if (room == null)
                 continue;
 
-            RoomMapData data = new RoomMapData();
+            var data = new RoomMapData();
 
             // Collect cameras belonging to this room.
-            Camera[] cameras = room.GetComponentsInChildren<Camera>(true);
+            var cameras = room.GetComponentsInChildren<Camera>(true);
 
-            foreach (Camera cam in cameras)
+            foreach (var cam in cameras)
             {
                 if (cam == null)
                     continue;
@@ -57,7 +52,7 @@ public class CameraMapGenerator : MonoBehaviour
                 if (!AllCameras.Contains(cam))
                     AllCameras.Add(cam);
 
-                Vector3 cameraPosition = cam.transform.position;
+                var cameraPosition = cam.transform.position;
 
                 MinX = Mathf.Min(MinX, cameraPosition.x);
                 MaxX = Mathf.Max(MaxX, cameraPosition.x);
@@ -66,7 +61,7 @@ public class CameraMapGenerator : MonoBehaviour
             }
 
             // Map is a direct child of the Night room prefab.
-            Transform mapTransform = room.transform.Find(room.name.Replace("_Night(Clone)", "")).Find("Map");
+            var mapTransform = room.transform.Find(room.name.Replace("_Night(Clone)", "")).Find("Map");
 
             if (mapTransform == null)
             {
@@ -74,7 +69,7 @@ public class CameraMapGenerator : MonoBehaviour
                 continue;
             }
 
-            SpriteRenderer mapRenderer =
+            var mapRenderer =
                 mapTransform.GetComponent<SpriteRenderer>();
 
             if (mapRenderer == null || mapRenderer.sprite == null)
@@ -87,19 +82,19 @@ public class CameraMapGenerator : MonoBehaviour
             RoomMaps.Add(data);
 
             // Calculate the actual world-space corners of the sprite.
-            Bounds spriteBounds = mapRenderer.sprite.bounds;
+            var spriteBounds = mapRenderer.sprite.bounds;
 
             Vector3[] corners =
             {
-                new Vector3(spriteBounds.min.x, spriteBounds.min.y, spriteBounds.center.z),
-                new Vector3(spriteBounds.min.x, spriteBounds.max.y, spriteBounds.center.z),
-                new Vector3(spriteBounds.max.x, spriteBounds.min.y, spriteBounds.center.z),
-                new Vector3(spriteBounds.max.x, spriteBounds.max.y, spriteBounds.center.z)
+                new(spriteBounds.min.x, spriteBounds.min.y, spriteBounds.center.z),
+                new(spriteBounds.min.x, spriteBounds.max.y, spriteBounds.center.z),
+                new(spriteBounds.max.x, spriteBounds.min.y, spriteBounds.center.z),
+                new(spriteBounds.max.x, spriteBounds.max.y, spriteBounds.center.z)
             };
 
-            foreach (Vector3 corner in corners)
+            foreach (var corner in corners)
             {
-                Vector3 worldPosition = mapTransform.TransformPoint(corner);
+                var worldPosition = mapTransform.TransformPoint(corner);
 
                 MinX = Mathf.Min(MinX, worldPosition.x);
                 MaxX = Mathf.Max(MaxX, worldPosition.x);
@@ -124,41 +119,41 @@ public class CameraMapGenerator : MonoBehaviour
         MapContent.anchoredPosition = Vector2.zero;
         MapContent.localScale = Vector3.one;
 
-        float MapWidth = (MaxX - MinX + Padding * 2) * PixelsPerWorldUnit;
-        float MapHeight = (MaxZ - MinZ + Padding * 2) * PixelsPerWorldUnit;
+        var MapWidth = (MaxX - MinX + Padding * 2) * PixelsPerWorldUnit;
+        var MapHeight = (MaxZ - MinZ + Padding * 2) * PixelsPerWorldUnit;
 
         MapContent.sizeDelta = new Vector2(MapWidth, MapHeight);
 
         // Generate room sprites.
-        foreach (RoomMapData data in RoomMaps)
+        foreach (var data in RoomMaps)
         {
-            SpriteRenderer map = data.MapRenderer;
-            Transform mapTransform = map.transform;
+            var map = data.MapRenderer;
+            var mapTransform = map.transform;
 
-            Bounds spriteBounds = map.sprite.bounds;
+            var spriteBounds = map.sprite.bounds;
 
-            Vector3 worldCenter =
+            var worldCenter =
                 mapTransform.TransformPoint(spriteBounds.center);
 
-            Vector3 worldRight =
+            var worldRight =
                 mapTransform.TransformVector(Vector3.right);
 
-            float rotation = Mathf.Atan2(
+            var rotation = Mathf.Atan2(
                 worldRight.z,
                 worldRight.x
             ) * Mathf.Rad2Deg;
 
-            float width =
+            var width =
                 mapTransform.TransformVector(
                     Vector3.right * spriteBounds.size.x
                 ).magnitude;
 
-            float height =
+            var height =
                 mapTransform.TransformVector(
                     Vector3.up * spriteBounds.size.y
                 ).magnitude;
 
-            GameObject imageObject = new GameObject(
+            var imageObject = new GameObject(
                 "RoomMap_" + map.transform.parent.name,
                 typeof(RectTransform),
                 typeof(CanvasRenderer),
@@ -167,12 +162,12 @@ public class CameraMapGenerator : MonoBehaviour
 
             imageObject.transform.SetParent(MapContent, false);
 
-            Image image = imageObject.GetComponent<Image>();
+            var image = imageObject.GetComponent<Image>();
             image.sprite = map.sprite;
             image.preserveAspect = true;
             image.raycastTarget = false;
 
-            RectTransform imageRect =
+            var imageRect =
                 imageObject.GetComponent<RectTransform>();
 
             imageRect.anchorMin = Vector2.zero;
@@ -193,48 +188,45 @@ public class CameraMapGenerator : MonoBehaviour
         }
 
         // Generate camera buttons on top of the room sprites.
-        foreach (RoomMapData data in RoomMaps)
+        foreach (var data in RoomMaps)
+        foreach (var cam in data.Cameras)
         {
-            foreach (Camera cam in data.Cameras)
-            {
-                Button button = Instantiate(
-                    CameraButtonPrefab,
-                    MapContent,
-                    false
-                );
+            var button = Instantiate(
+                CameraButtonPrefab,
+                MapContent,
+                false
+            );
 
-                string cameraName = cam.transform.parent != null
-                    ? cam.transform.parent.name
-                    : cam.name;
+            var cameraName = cam.transform.parent != null
+                ? cam.transform.parent.name
+                : cam.name;
 
-                button.name = "CameraButton_" + cameraName;
+            button.name = "CameraButton_" + cameraName;
 
-                TMP_Text buttonText = button.GetComponentInChildren<TMP_Text>();
+            var buttonText = button.GetComponentInChildren<TMP_Text>();
 
-                if (buttonText != null)
-                    buttonText.text = cameraName.Replace("_", " ");
-                Debug.Log("Button text found: " + buttonText.text);
-                Debug.Log("Camera name: " + cameraName);
+            if (buttonText != null)
+                buttonText.text = cameraName.Replace("_", " ");
+            Debug.Log("Button text found: " + buttonText.text);
+            Debug.Log("Camera name: " + cameraName);
 
-                RectTransform buttonRect =
-                    button.GetComponent<RectTransform>();
+            var buttonRect =
+                button.GetComponent<RectTransform>();
 
-                buttonRect.anchorMin = Vector2.zero;
-                buttonRect.anchorMax = Vector2.zero;
-                buttonRect.pivot = new Vector2(0.5f, 0.5f);
-                buttonRect.sizeDelta = CameraButtonSize;
+            buttonRect.anchorMin = Vector2.zero;
+            buttonRect.anchorMax = Vector2.zero;
+            buttonRect.pivot = new Vector2(0.5f, 0.5f);
+            buttonRect.sizeDelta = CameraButtonSize;
 
-                buttonRect.anchoredPosition = WorldToMapPosition(
-                    cam.transform.position, MinX, MinZ
-                );
+            buttonRect.anchoredPosition = WorldToMapPosition(
+                cam.transform.position, MinX, MinZ
+            );
 
-                // Capture this camera for its button.
-                Camera selectedCamera = cam;
+            // Capture this camera for its button.
+            var selectedCamera = cam;
 
-                button.onClick.AddListener(
-                    () => CameraSystem.SelectCamera(selectedCamera)
-                );
-            }
+            button.onClick.AddListener(() => CameraSystem.SelectCamera(selectedCamera)
+            );
         }
 
         Debug.Log("Generated camera map with " +
@@ -251,5 +243,11 @@ public class CameraMapGenerator : MonoBehaviour
             (worldPosition.x - minX + Padding) * PixelsPerWorldUnit,
             (worldPosition.z - minZ + Padding) * PixelsPerWorldUnit
         );
+    }
+
+    private class RoomMapData
+    {
+        public readonly List<Camera> Cameras = new();
+        public SpriteRenderer MapRenderer;
     }
 }

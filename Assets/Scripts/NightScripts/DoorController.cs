@@ -1,23 +1,23 @@
-using UnityEngine;
 using System.Collections;
+using UnityEngine;
 using UnityEngine.Events;
 
 public class DoorController : MonoBehaviour
 {
-    public bool IsClosed = false;
+    public bool IsClosed;
 
-    [Header("Door Positions")]
-    [SerializeField] private Transform Door;
+    [Header("Door Positions")] [SerializeField]
+    private Transform Door;
+
     [SerializeField] private Transform OpenPosition;
     [SerializeField] private Transform ClosedPosition;
 
-    [Header("Animation")]
-    [SerializeField] private float MoveDuration = 0.5f;
-    
+    [Header("Animation")] [SerializeField] private float MoveDuration = 0.5f;
+
     public UnityEvent OnOpen;
     public UnityEvent OnClose;
     public bool CanUse = true;
-    private bool IsMoving = false;
+    private bool IsMoving;
     private Coroutine MoveCoroutine;
 
     public void ToggleDoor()
@@ -28,7 +28,7 @@ public class DoorController : MonoBehaviour
                   (!IsClosed ? "CLOSED" : "OPEN"));
         IsMoving = true;
         IsClosed = !IsClosed;
-        Vector3 TargetPosition = !IsClosed
+        var TargetPosition = !IsClosed
             ? OpenPosition.position
             : ClosedPosition.position;
 
@@ -37,24 +37,20 @@ public class DoorController : MonoBehaviour
 
 
         if (!IsClosed)
-        {
             OnOpen?.Invoke();
-        }
         else
-        {
             OnClose?.Invoke();
-        }
     }
 
     private IEnumerator MoveDoor(Vector3 TargetPosition)
     {
-        Vector3 StartPosition = Door.position;
-        float Elapsed = 0f;
+        var StartPosition = Door.position;
+        var Elapsed = 0f;
 
         while (Elapsed < MoveDuration)
         {
             Elapsed += Time.deltaTime;
-            float Progress = Mathf.Clamp01(Elapsed / MoveDuration);
+            var Progress = Mathf.Clamp01(Elapsed / MoveDuration);
 
             Door.position = Vector3.Lerp(
                 StartPosition, TargetPosition, Progress);
@@ -70,11 +66,12 @@ public class DoorController : MonoBehaviour
     public void OpenDoor()
     {
         IsClosed = false;
-        Vector3 TargetPosition = OpenPosition.position;
+        var TargetPosition = OpenPosition.position;
         MoveCoroutine = StartCoroutine(MoveDoor(TargetPosition));
         OnOpen?.Invoke();
         IsClosed = false;
     }
+
     public void DisableDoor()
     {
         CanUse = false;

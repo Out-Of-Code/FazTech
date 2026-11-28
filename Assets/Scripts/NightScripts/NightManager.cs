@@ -1,137 +1,47 @@
-using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
-using TMPro;
 using UnityEngine.SceneManagement;
-using System.IO;
-using System.Collections.Generic;
-using System.Linq;
 
 public class NightManager : MonoBehaviour
 {
-    [Header("Room Generation")]
-    [SerializeField] private RoomDatabase RoomDatabase;
+    [Header("Room Generation")] [SerializeField]
+    private RoomDatabase RoomDatabase;
 
-    private GameSave LoadedSave;
-    private Dictionary<string, GameObject> SpawnedRooms = new();
-    
-    
-    [Header("Night Settings")]
-    [SerializeField] private float NightDuration = 360f;
+
+    [Header("Night Settings")] [SerializeField]
+    private float NightDuration = 360f;
+
     public int SelectedNight = 1;
 
-    [Header("Events")]
-    public UnityEvent OnNightWon;
-    
-    [Header("Office Clock")]
-    [SerializeField] private TMP_Text ClockText;
-    
-    [Header("End Screen")]
-    [SerializeField] private GameObject EndScreenPanel;
+    [Header("Events")] public UnityEvent OnNightWon;
+
+    [Header("Office Clock")] [SerializeField]
+    private TMP_Text ClockText;
+
+    [Header("End Screen")] [SerializeField]
+    private GameObject EndScreenPanel;
+
     [SerializeField] private TMP_Text EndTitleText;
     [SerializeField] private TMP_Text EndMessageText;
-    
-    [Header("Misc.")]
-    public SimpleFPSController Player;
+
+    [Header("Misc.")] public SimpleFPSController Player;
 
     public CameraSystem cameraSystem;
     [SerializeField] private CameraMapGenerator CameraMapGenerator;
-    
+
+    private GameSave LoadedSave;
+    private bool NightOver;
+    private readonly Dictionary<string, GameObject> SpawnedRooms = new();
+
     private float TimeRemaining;
-    private bool NightOver = false;
 
-    public void LoadPizzeria()
-    {
-        string PathName = Path.Combine(Application.persistentDataPath, "playerSave.json");
-        if (File.Exists(PathName))
-        {
-            string fileraw = File.ReadAllText(PathName);
-            LoadedSave = JsonUtility.FromJson<GameSave>(fileraw);
-            if (LoadedSave == null || LoadedSave.Pizzeria == null)
-            {
-                Debug.LogError("Save data is invalid!");
-                return;
-            }
-
-            foreach (SavedRoom room in LoadedSave.Pizzeria.Rooms)
-            {
-                Quaternion NightRotation = Quaternion.Euler(
-                    0f,
-                    room.Rotation.eulerAngles.y,
-                    room.Rotation.eulerAngles.z
-                );
-
-                GameObject RoomSpawn = Instantiate(
-                    RoomDatabase.GetNightPrefab(room.RoomID),
-                    room.Position,
-                    NightRotation
-                );
-                SpawnedRooms.Add(room.InstanceID, RoomSpawn);
-            }
-
-            foreach (SavedRoom room in LoadedSave.Pizzeria.Rooms)
-            {
-                GameObject RoomSpawn = SpawnedRooms[room.InstanceID];
-                ConnectRooms(room, RoomSpawn);
-            }
-            
-            return;
-        }
-        Debug.LogError("Path does not exist at " + PathName + "!");
-    }
-
-    public void ConnectRooms(SavedRoom room, GameObject RoomSpawn)
-    {
-        RoomNode[] nodes = RoomSpawn.GetComponentsInChildren<RoomNode>();
-        foreach (SavedNodeConnection connection in room.Connections)
-        {
-            GameObject destRoom;
-            SpawnedRooms.TryGetValue(connection.ConnectedRoomInstanceID, out destRoom);
-            if (destRoom == null)
-                continue;
-            RoomNode[] connectedNodes = destRoom.GetComponentsInChildren<RoomNode>();
-            RoomNode CurrentNode = nodes[connection.NodeIndex]; /* retrieve using NodeIndex */;
-            RoomNode DestinationNode = connectedNodes[connection.ConnectedNodeIndex];/* retrieve using ConnectedNodeIndex */;
-
-            CurrentNode.ConnectedNode = DestinationNode;
-            DestinationNode.ConnectedNode = CurrentNode;
-            NodeInfo[] AINodes = RoomSpawn.GetComponentsInChildren<NodeInfo>();
-            NodeInfo[] DestAINodes = destRoom.GetComponentsInChildren<NodeInfo>();
-            foreach (NodeInfo nodeInfo in AINodes)
-            {
-                if (nodeInfo.ExitNode == null || !nodeInfo.ExitNode.Contains(CurrentNode))
-                    continue;
-
-                foreach (NodeInfo destNodeInfo in DestAINodes)
-                {
-                    if (destNodeInfo.ExitNode == null || !destNodeInfo.ExitNode.Contains(DestinationNode))
-                        continue;
-
-                    ConnectedNode CurrentConnection = new ConnectedNode
-                    {
-                        Node = destNodeInfo.gameObject,
-                        Connection = CurrentNode.Connection
-                    };
-
-                    ConnectedNode DestConnection = new ConnectedNode
-                    {
-                        Node = nodeInfo.gameObject,
-                        Connection = DestinationNode.Connection
-                    };
-
-                    nodeInfo.ConnectedNodes.Add(CurrentConnection);
-                    destNodeInfo.ConnectedNodes.Add(DestConnection);
-                }
-            }
-// Connect both directions
-        }
-    }
-    
-    void Awake()
+    private void Awake()
     {
         LoadPizzeria();
-
-        GetComponent<WallGapDetector>()?.SetRooms(SpawnedRooms.Values);
 
         SelectedNight = PlayerPrefs.GetInt("SelectedNight", 1);
         TimeRemaining = NightDuration;
@@ -139,16 +49,16 @@ public class NightManager : MonoBehaviour
         CameraMapGenerator.GenerateMap(SpawnedRooms.Values);
     }
 
-    void Update()
+    private void Update()
     {
         if (NightOver)
             return;
 
         TimeRemaining -= Time.deltaTime;
-        float Progress = 1f - (TimeRemaining / NightDuration);
-        int HoursPassed = Mathf.Min(6, Mathf.FloorToInt(Progress * 6));
+        var Progress = 1f - TimeRemaining / NightDuration;
+        var HoursPassed = Mathf.Min(6, Mathf.FloorToInt(Progress * 6));
 
-        int Hour = (12 + HoursPassed) % 12;
+        var Hour = (12 + HoursPassed) % 12;
 
         if (Hour == 0)
             Hour = 12;
@@ -162,6 +72,96 @@ public class NightManager : MonoBehaviour
             Debug.Log("6 AM! YOU SURVIVED!");
             ShowWinScreen();
             OnNightWon.Invoke();
+        }
+    }
+
+    public void LoadPizzeria()
+    {
+        var PathName = Path.Combine(Application.persistentDataPath, "playerSave.json");
+        if (File.Exists(PathName))
+        {
+            var fileraw = File.ReadAllText(PathName);
+            LoadedSave = JsonUtility.FromJson<GameSave>(fileraw);
+            if (LoadedSave == null || LoadedSave.Pizzeria == null)
+            {
+                Debug.LogError("Save data is invalid!");
+                return;
+            }
+
+            foreach (var room in LoadedSave.Pizzeria.Rooms)
+            {
+                var NightRotation = Quaternion.Euler(
+                    0f,
+                    room.Rotation.eulerAngles.y,
+                    room.Rotation.eulerAngles.z
+                );
+
+                var RoomSpawn = Instantiate(
+                    RoomDatabase.GetNightPrefab(room.RoomID),
+                    room.Position,
+                    NightRotation
+                );
+                SpawnedRooms.Add(room.InstanceID, RoomSpawn);
+            }
+
+            foreach (var room in LoadedSave.Pizzeria.Rooms)
+            {
+                var RoomSpawn = SpawnedRooms[room.InstanceID];
+                ConnectRooms(room, RoomSpawn);
+            }
+
+            return;
+        }
+
+        Debug.LogError("Path does not exist at " + PathName + "!");
+    }
+
+    public void ConnectRooms(SavedRoom room, GameObject RoomSpawn)
+    {
+        var nodes = RoomSpawn.GetComponentsInChildren<RoomNode>();
+        foreach (var connection in room.Connections)
+        {
+            GameObject destRoom;
+            SpawnedRooms.TryGetValue(connection.ConnectedRoomInstanceID, out destRoom);
+            if (destRoom == null)
+                continue;
+            var connectedNodes = destRoom.GetComponentsInChildren<RoomNode>();
+            var CurrentNode = nodes[connection.NodeIndex]; /* retrieve using NodeIndex */
+            ;
+            var DestinationNode = connectedNodes[connection.ConnectedNodeIndex]; /* retrieve using ConnectedNodeIndex */
+            ;
+
+            CurrentNode.ConnectedNode = DestinationNode;
+            DestinationNode.ConnectedNode = CurrentNode;
+            var AINodes = RoomSpawn.GetComponentsInChildren<NodeInfo>();
+            var DestAINodes = destRoom.GetComponentsInChildren<NodeInfo>();
+            foreach (var nodeInfo in AINodes)
+            {
+                if (nodeInfo.ExitNode == null || !nodeInfo.ExitNode.Contains(CurrentNode))
+                    continue;
+
+                foreach (var destNodeInfo in DestAINodes)
+                {
+                    if (destNodeInfo.ExitNode == null || !destNodeInfo.ExitNode.Contains(DestinationNode))
+                        continue;
+
+                    var CurrentConnection = new ConnectedNode
+                    {
+                        Node = destNodeInfo.gameObject,
+                        Connection = CurrentNode.Connection
+                    };
+
+                    var DestConnection = new ConnectedNode
+                    {
+                        Node = nodeInfo.gameObject,
+                        Connection = DestinationNode.Connection
+                    };
+
+                    nodeInfo.ConnectedNodes.Add(CurrentConnection);
+                    destNodeInfo.ConnectedNodes.Add(DestConnection);
+                }
+            }
+// Connect both directions
         }
     }
 
@@ -194,6 +194,7 @@ public class NightManager : MonoBehaviour
 
         return 1;
     }
+
     public void ShowWinScreen()
     {
         NightOver = true;
@@ -201,6 +202,7 @@ public class NightManager : MonoBehaviour
         EndTitleText.text = "YOU SURVIVED";
         EndMessageText.text = "6 AM";
     }
+
     public void ShowDeathScreen()
     {
         NightOver = true;
@@ -211,6 +213,7 @@ public class NightManager : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
+
     public void ReturnToMenu()
     {
         SceneManager.LoadScene("MainMenu");

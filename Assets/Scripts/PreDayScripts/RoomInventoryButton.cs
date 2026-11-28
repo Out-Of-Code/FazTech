@@ -1,7 +1,7 @@
-using UnityEngine;
-using UnityEngine.UI;
 using TMPro;
+using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 public class RoomInventoryButton : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
@@ -9,9 +9,10 @@ public class RoomInventoryButton : MonoBehaviour, IBeginDragHandler, IDragHandle
     public Button Button;
     public TMP_Text Text;
     public RoomInventory Inventory;
-    private bool HasLeftInventory = false;
+    private bool HasLeftInventory;
+    private bool HasReservedRoom;
     private GameObject SpawnedRoom;
-    private bool HasReservedRoom = false;
+
     public void OnBeginDrag(PointerEventData eventData)
     {
         HasReservedRoom = Inventory.SelectRoom(this);
@@ -19,6 +20,7 @@ public class RoomInventoryButton : MonoBehaviour, IBeginDragHandler, IDragHandle
         if (HasReservedRoom)
             Debug.Log("Started dragging: " + RoomData.DisplayName);
     }
+
     public void OnDrag(PointerEventData eventData)
     {
         if (!HasReservedRoom)
@@ -48,13 +50,13 @@ public class RoomInventoryButton : MonoBehaviour, IBeginDragHandler, IDragHandle
         }
         else if (HasReservedRoom)
         {
-            RoomInventoryEntry room = Inventory.Rooms.Find(
-                r => r.RoomData == RoomData
+            var room = Inventory.Rooms.Find(r => r.RoomData == RoomData
             );
 
             if (room != null && room.Quantity <= 0)
                 gameObject.SetActive(false);
         }
+
         HasReservedRoom = false;
         HasLeftInventory = false;
     }

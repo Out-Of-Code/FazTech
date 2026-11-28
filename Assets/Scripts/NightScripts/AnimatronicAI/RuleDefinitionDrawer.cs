@@ -1,6 +1,6 @@
 using FazTech.AIDictionary;
-using UnityEngine;
 using UnityEditor;
+using UnityEngine;
 
 [CustomPropertyDrawer(typeof(RuleDefinition), true)]
 public class RuleDefinitionDrawer : PropertyDrawer
@@ -11,15 +11,15 @@ public class RuleDefinitionDrawer : PropertyDrawer
         SerializedProperty property,
         GUIContent label)
     {
-        float height = EditorGUIUtility.singleLineHeight;
+        var height = EditorGUIUtility.singleLineHeight;
 
         if (!HasExtraFields(property) || !property.isExpanded)
             return height;
 
-        SerializedProperty iterator = property.Copy();
-        SerializedProperty end = iterator.GetEndProperty();
+        var iterator = property.Copy();
+        var end = iterator.GetEndProperty();
 
-        bool enterChildren = true;
+        var enterChildren = true;
 
         while (iterator.NextVisible(enterChildren) &&
                !SerializedProperty.EqualContents(iterator, end))
@@ -44,7 +44,7 @@ public class RuleDefinitionDrawer : PropertyDrawer
     {
         EditorGUI.BeginProperty(position, label, property);
 
-        SerializedProperty allowed =
+        var allowed =
             property.FindPropertyRelative("Allowed");
 
         if (allowed == null)
@@ -55,9 +55,9 @@ public class RuleDefinitionDrawer : PropertyDrawer
             return;
         }
 
-        bool hasExtraFields = HasExtraFields(property);
+        var hasExtraFields = HasExtraFields(property);
 
-        Rect headerRect = new Rect(
+        var headerRect = new Rect(
             position.x,
             position.y,
             position.width,
@@ -74,7 +74,7 @@ public class RuleDefinitionDrawer : PropertyDrawer
         }
         else
         {
-            Rect foldoutRect = headerRect;
+            var foldoutRect = headerRect;
             foldoutRect.width -= ToggleWidth;
 
             property.isExpanded = EditorGUI.Foldout(
@@ -84,7 +84,7 @@ public class RuleDefinitionDrawer : PropertyDrawer
                 true
             );
 
-            Rect toggleRect = headerRect;
+            var toggleRect = headerRect;
             toggleRect.xMin = toggleRect.xMax - ToggleWidth;
 
             allowed.boolValue = EditorGUI.Toggle(
@@ -96,13 +96,13 @@ public class RuleDefinitionDrawer : PropertyDrawer
             {
                 EditorGUI.indentLevel++;
 
-                float y = headerRect.yMax +
-                          EditorGUIUtility.standardVerticalSpacing;
+                var y = headerRect.yMax +
+                        EditorGUIUtility.standardVerticalSpacing;
 
-                SerializedProperty iterator = property.Copy();
-                SerializedProperty end = iterator.GetEndProperty();
+                var iterator = property.Copy();
+                var end = iterator.GetEndProperty();
 
-                bool enterChildren = true;
+                var enterChildren = true;
 
                 while (iterator.NextVisible(enterChildren) &&
                        !SerializedProperty.EqualContents(iterator, end))
@@ -113,10 +113,10 @@ public class RuleDefinitionDrawer : PropertyDrawer
                         iterator.name == "Allowed")
                         continue;
 
-                    float childHeight =
+                    var childHeight =
                         EditorGUI.GetPropertyHeight(iterator, true);
 
-                    Rect childRect = new Rect(
+                    var childRect = new Rect(
                         position.x,
                         y,
                         position.width,
@@ -142,10 +142,10 @@ public class RuleDefinitionDrawer : PropertyDrawer
 
     private bool HasExtraFields(SerializedProperty property)
     {
-        SerializedProperty iterator = property.Copy();
-        SerializedProperty end = iterator.GetEndProperty();
+        var iterator = property.Copy();
+        var end = iterator.GetEndProperty();
 
-        bool enterChildren = true;
+        var enterChildren = true;
 
         while (iterator.NextVisible(enterChildren) &&
                !SerializedProperty.EqualContents(iterator, end))

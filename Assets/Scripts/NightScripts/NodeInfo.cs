@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
-using UnityEngine;
 using FazTech.AIDictionary;
+using UnityEditor;
+using UnityEngine;
 
 public enum AnimatronicAiType
 {
@@ -9,13 +11,15 @@ public enum AnimatronicAiType
     Bonnie,
     Foxy
 }
-[System.Serializable]
+
+[Serializable]
 public class NodePrefab
 {
     public GameObject Prefab;
     public AnimatronicAiType Animatronic_AI_Type;
 }
-[System.Serializable]
+
+[Serializable]
 public class ConnectedNode
 {
     public GameObject Node;
@@ -25,11 +29,11 @@ public class ConnectedNode
 public class NodeInfo : MonoBehaviour
 {
     public string NodeID;
-    public List<AnimatronicType> AllowedTypes =
-        new List<AnimatronicType> { AnimatronicType.None };
-    
+
+    public List<AnimatronicType> AllowedTypes = new() { AnimatronicType.None };
+
     public NodePrefab[] NodePrefabs;
-    public List<ConnectedNode> ConnectedNodes = new List<ConnectedNode>();
+    public List<ConnectedNode> ConnectedNodes = new();
     public RoomNode[] ExitNode;
     public AnimatronicAPI OccupyingAnimatronic;
 
@@ -40,7 +44,7 @@ public class NodeInfo : MonoBehaviour
         Gizmos.color = Color.white;
         Gizmos.DrawSphere(transform.position, 0.18f);
 
-        UnityEditor.Handles.Label(
+        Handles.Label(
             transform.position + Vector3.up * 0.3f,
             gameObject.name
         );
@@ -58,11 +62,11 @@ public class NodeInfo : MonoBehaviour
             }
             else
             {
-                Vector3 start = transform.position;
-                Vector3 end = connection.Node.transform.position;
-                Vector3 direction = (end - start).normalized;
+                var start = transform.position;
+                var end = connection.Node.transform.position;
+                var direction = (end - start).normalized;
                 // Find a sideways direction to separate the colored paths.
-                Vector3 side = Vector3.Cross(direction, Vector3.up).normalized;
+                var side = Vector3.Cross(direction, Vector3.up).normalized;
                 if (side.sqrMagnitude < 0.001f)
                     side = Vector3.Cross(direction, Vector3.right).normalized;
 
@@ -93,15 +97,15 @@ public class NodeInfo : MonoBehaviour
                     }
 
                     // Center the lines around the original connection.
-                    Vector3 offsetVector = side * 0.08f;
+                    var offsetVector = side * 0.08f;
 
-                    Vector3 lineStart = start + offsetVector;
-                    Vector3 lineEnd = end + offsetVector;
+                    var lineStart = start + offsetVector;
+                    var lineEnd = end + offsetVector;
 
                     Gizmos.DrawLine(lineStart, lineEnd);
 
                     // Draw an arrowhead for this animatronic's path.
-                    Vector3 arrowPosition = Vector3.Lerp(lineStart, lineEnd, 0.8f);
+                    var arrowPosition = Vector3.Lerp(lineStart, lineEnd, 0.8f);
 
                     Gizmos.DrawLine(
                         arrowPosition,

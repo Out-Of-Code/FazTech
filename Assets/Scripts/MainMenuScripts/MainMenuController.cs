@@ -1,14 +1,15 @@
-using UnityEngine;
 using TMPro;
+using UnityEngine;
 using UnityEngine.SceneManagement;
+
 public class MainMenuController : MonoBehaviour
 {
-    [Header("Panels")]
-    [SerializeField] private GameObject MainMenuPanel;
+    [Header("Panels")] [SerializeField] private GameObject MainMenuPanel;
+
     [SerializeField] private GameObject NightSelectPanel;
 
-    [Header("Night Selection")]
-    [SerializeField] private TMP_Text NightNumberText;
+    [Header("Night Selection")] [SerializeField]
+    private TMP_Text NightNumberText;
 
     private int SelectedNight = 1;
 
@@ -41,6 +42,7 @@ public class MainMenuController : MonoBehaviour
     {
         NightNumberText.text = "NIGHT " + SelectedNight;
     }
+
     public void ConfirmNight()
     {
         PlayerPrefs.SetInt("SelectedNight", SelectedNight);

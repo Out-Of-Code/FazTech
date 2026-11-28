@@ -1,47 +1,42 @@
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UIElements;
-using UnityEngine.UI;
 using Cursor = UnityEngine.Cursor;
 
 public class SimpleFPSController : MonoBehaviour
 {
-    [Header("Movement")]
-    public float moveSpeed = 5f;
+    [Header("Movement")] public float moveSpeed = 5f;
+
     public float jumpForce = 5f;
 
-    [Header("Gravity")]
-    public float gravity = -9.81f;
+    [Header("Gravity")] public float gravity = -9.81f;
 
-    [Header("Mouse Look")]
-    public float mouseSensitivity = 100f;
+    [Header("Mouse Look")] public float mouseSensitivity = 100f;
+
     public Transform cameraTransform;
-    
-    [Header("Interaction")]
-    public float InteractDistance = 3;
 
-    
-    [Header("Misc.")]
-    public bool canMove = true;
+    [Header("Interaction")] public float InteractDistance = 3;
+
+
+    [Header("Misc.")] public bool canMove = true;
+
     public float lookThreshold = 0.85f;
-    
-    private CharacterController controller;
-    private Vector3 velocity;
-    private bool isGrounded;
-    private float xRotation;
-    
-    public UnityEvent FreddyMove;
-    
 
-    void Start()
+    public UnityEvent FreddyMove;
+
+    private CharacterController controller;
+    private bool isGrounded;
+    private Vector3 velocity;
+    private float xRotation;
+
+
+    private void Start()
     {
         controller = GetComponent<CharacterController>();
 
         Cursor.lockState = CursorLockMode.Locked;
     }
 
-    void Update()
+    private void Update()
     {
         // 1. When the key is first pressed down, freeze the camera and free the mouse
         if (Input.GetKeyDown(KeyCode.Q))
@@ -59,10 +54,7 @@ public class SimpleFPSController : MonoBehaviour
             Cursor.visible = false;
         }
 
-        if (Input.GetKeyDown(KeyCode.E))
-        {
-            FreddyMove.Invoke();
-        }
+        if (Input.GetKeyDown(KeyCode.E)) FreddyMove.Invoke();
         if (!canMove)
             return;
 
@@ -71,10 +63,10 @@ public class SimpleFPSController : MonoBehaviour
     }
 
 
-    void HandleMouseLook()
+    private void HandleMouseLook()
     {
-        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
-        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
+        var mouseX = Input.GetAxis("Mouse X") * mouseSensitivity * Time.deltaTime;
+        var mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity * Time.deltaTime;
 
         // Up/down camera rotation
         xRotation -= mouseY;
@@ -86,38 +78,29 @@ public class SimpleFPSController : MonoBehaviour
         transform.Rotate(Vector3.up * mouseX);
     }
 
-    void HandleMovement()
+    private void HandleMovement()
     {
         // Grounded check
         isGrounded = controller.isGrounded;
 
         // Small downward force to stay grounded
-        if (isGrounded && velocity.y < 0)
-        {
-            velocity.y = -2f;
-        }
+        if (isGrounded && velocity.y < 0) velocity.y = -2f;
 
         // Ceiling check
         // Stops upward velocity when hitting a roof
-        if ((controller.collisionFlags & CollisionFlags.Above) != 0 && velocity.y > 0)
-        {
-            velocity.y = 0f;
-        }
+        if ((controller.collisionFlags & CollisionFlags.Above) != 0 && velocity.y > 0) velocity.y = 0f;
 
         // Movement input
-        float moveX = Input.GetAxisRaw("Horizontal");
-        float moveZ = Input.GetAxisRaw("Vertical");
+        var moveX = Input.GetAxisRaw("Horizontal");
+        var moveZ = Input.GetAxisRaw("Vertical");
 
-        Vector3 move =
+        var move =
             (transform.right * moveX + transform.forward * moveZ).normalized;
 
         controller.Move(move * (moveSpeed * Time.deltaTime));
 
         // Jump
-        if (Input.GetButtonDown("Jump") && isGrounded)
-        {
-            velocity.y = Mathf.Sqrt(jumpForce * -2f * gravity);
-        }
+        if (Input.GetButtonDown("Jump") && isGrounded) velocity.y = Mathf.Sqrt(jumpForce * -2f * gravity);
 
         // Gravity
         velocity.y += gravity * Time.deltaTime;

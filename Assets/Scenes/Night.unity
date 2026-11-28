@@ -2004,6 +2004,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 710799329}
+  - component: {fileID: 710799330}
   m_Layer: 0
   m_Name: Controllers
   m_TagString: Untagged
@@ -2031,6 +2032,23 @@ Transform:
   - {fileID: 1634781355}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &710799330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 710799328}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5dac89ac59b795b4a84ccd1098078b95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapDepthDebugger
+  ShowDepthLabels: 1
+  ShowFootprints: 0
+  ShowBoundaryDiagnostics: 1
+  LabelHeight: 0.5
+  LabelSize: 14
 --- !u!1 &758910116
 GameObject:
   m_ObjectHideFlags: 0
@@ -3878,7 +3896,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1640646831}
   - component: {fileID: 1640646830}
-  - component: {fileID: 1640646832}
   m_Layer: 0
   m_Name: NightManager
   m_TagString: Untagged
@@ -3950,27 +3967,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 710799329}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1640646832
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1640646829}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 13b173454a3984d4aa852d047a7cb9ea, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WallGapDetector
-  MaxFaceSeparation: 2
-  FillerWallPrefab: {fileID: 330883847071002346, guid: 461184a7aeb2f4c4b9f7031ac35e56a5, type: 3}
-  NodeHeightOffset: 19
-  MaxDoorHalfWidth: 10
-  FillerWallHeight: 3
-  FillerWallThickness: 0.5
-  ForwardOffset: 0
-  RightOffset: 0
-  UpOffset: 0
 --- !u!224 &1691039698 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8145391555753351099, guid: 295c5268c503eff4798cb6337194cbb5, type: 3}

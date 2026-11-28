@@ -12,8 +12,7 @@ public class AnimatronicDatabase : ScriptableObject
 
     public AnimatronicPersonality GetPersonality(string animatronicID)
     {
-        return Animatronics.FirstOrDefault(
-            a => a.name == animatronicID
+        return Animatronics.FirstOrDefault(a => a.name == animatronicID
         );
     }
 }

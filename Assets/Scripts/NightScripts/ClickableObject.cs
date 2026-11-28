@@ -7,9 +7,6 @@ public class ClickableObject : MonoBehaviour
 
     private void OnMouseDown()
     {
-        if (Input.GetMouseButtonDown(0))
-        {
-            OnClick.Invoke();
-        }
+        if (Input.GetMouseButtonDown(0)) OnClick.Invoke();
     }
 }
