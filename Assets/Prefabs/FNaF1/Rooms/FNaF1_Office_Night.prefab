@@ -2263,7 +2263,7 @@ MonoBehaviour:
   - Node: {fileID: 1356207904397432694}
     Connection: 0
   ExitNode:
-  - {fileID: 4098342331597338785}
+  - {fileID: 259638424531627958}
   OccupyingAnimatronic: {fileID: 0}
 --- !u!1 &4601898906153376062
 GameObject:
@@ -2601,7 +2601,7 @@ MonoBehaviour:
   - Node: {fileID: 126551132190360157}
     Connection: 0
   ExitNode:
-  - {fileID: 6695481089605334529}
+  - {fileID: 5320614965957402430}
   OccupyingAnimatronic: {fileID: 0}
 --- !u!1 &5459623663744698675
 GameObject:
@@ -3955,6 +3955,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2524215503244192884, guid: 1fec26377f638684283eba3068de269e, type: 3}
+      propertyPath: EntranceDirection
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5524989140368819859, guid: 1fec26377f638684283eba3068de269e, type: 3}
       propertyPath: m_LocalPosition.y
       value: 1.3750004
@@ -3971,14 +3975,18 @@ PrefabInstance:
       propertyPath: m_Name
       value: FNaF1_Office
       objectReference: {fileID: 0}
+    - target: {fileID: 7587198107932957948, guid: 1fec26377f638684283eba3068de269e, type: 3}
+      propertyPath: EntranceDirection
+      value: 2
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1fec26377f638684283eba3068de269e, type: 3}
---- !u!114 &4098342331597338785 stripped
+--- !u!114 &259638424531627958 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1764715918532197219, guid: 1fec26377f638684283eba3068de269e, type: 3}
+  m_CorrespondingSourceObject: {fileID: 2524215503244192884, guid: 1fec26377f638684283eba3068de269e, type: 3}
   m_PrefabInstance: {fileID: 2350240626636260290}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
@@ -3992,9 +4000,9 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2035431653966752941, guid: 1fec26377f638684283eba3068de269e, type: 3}
   m_PrefabInstance: {fileID: 2350240626636260290}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &6695481089605334529 stripped
+--- !u!114 &5320614965957402430 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8968527190918297027, guid: 1fec26377f638684283eba3068de269e, type: 3}
+  m_CorrespondingSourceObject: {fileID: 7587198107932957948, guid: 1fec26377f638684283eba3068de269e, type: 3}
   m_PrefabInstance: {fileID: 2350240626636260290}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}

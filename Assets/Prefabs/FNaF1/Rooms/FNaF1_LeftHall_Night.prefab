@@ -468,7 +468,7 @@ Transform:
   m_GameObject: {fileID: 1065837891981251037}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.5, y: -0.5, z: -1.39}
+  m_LocalPosition: {x: 0, y: -0.5, z: -3.39}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -499,7 +499,7 @@ MonoBehaviour:
   - Node: {fileID: 2098216437857176889}
     Connection: 0
   ExitNode:
-  - {fileID: 0}
+  - {fileID: 8141646455033463059}
   OccupyingAnimatronic: {fileID: 0}
 --- !u!1 &1674624443177454553
 GameObject:
@@ -1892,3 +1892,14 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 345980447908386755, guid: 9867d8ba85c5d2e4c8da346dca7a2817, type: 3}
   m_PrefabInstance: {fileID: 6322948631370510927}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &8141646455033463059 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2829193051287008092, guid: 9867d8ba85c5d2e4c8da346dca7a2817, type: 3}
+  m_PrefabInstance: {fileID: 6322948631370510927}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6938ab937500b8541869e1f9bcbd39aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomNode

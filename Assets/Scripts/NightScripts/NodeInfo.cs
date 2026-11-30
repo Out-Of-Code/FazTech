@@ -30,7 +30,7 @@ public class NodeInfo : MonoBehaviour
 {
     public string NodeID;
 
-    public List<AnimatronicType> AllowedTypes = new() { AnimatronicType.None };
+    public List<AnimatronicType> AllowedTypes = new() { AnimatronicType.nil };
 
     public NodePrefab[] NodePrefabs;
     public List<ConnectedNode> ConnectedNodes = new();

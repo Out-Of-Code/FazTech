@@ -13,31 +13,22 @@ public abstract class AnimatronicAPI : MonoBehaviour
 
     [Range(0, 20)] [SerializeField] protected int AILevel = 5;
     [SerializeField] protected bool AutoMove;
-    [SerializeField] private float MoveTimer;
+    [SerializeField] public float MoveTimer;
     [SerializeField] [ReadOnly] protected NodeInfo CurrentNode;
     [SerializeField] [ReadOnly] protected NodeInfo PreviousNode;
 
     [Header("Knowledge")] [SerializeField] [ReadOnly]
-    private KnownMap knownMap = new();
+    public AnimatronicKnowledge Knowledge = new();
 
     protected float timerInterval = 1f / 60f;
 
-    #region Misc.
-
-    public virtual void InitializeAI()
-    {
-    }
-
-    #endregion
-
-
-    private class Footprint
+    public class Footprint
     {
         public Vector3[] Corners;
         public GameObject Room;
     }
 
-    private enum MapSide
+    public enum MapSide
     {
         Left,
         Right,
@@ -45,13 +36,13 @@ public abstract class AnimatronicAPI : MonoBehaviour
         Top
     }
 
-    private struct RoomBounds
+    public struct RoomBounds
     {
         public GameObject Room;
         public Vector3[] Corners;
     }
 
-    private struct RoomTest
+    public struct RoomTest
     {
         public bool Blocked;
     }
@@ -139,11 +130,21 @@ public abstract class AnimatronicAPI : MonoBehaviour
 
     public void DoMoveToNode(GameObject Node, GameObject Target)
     {
-        if (DoUpdateNode(Node.GetComponent<NodeInfo>(), Target.GetComponentInParent<NodeInfo>(),
-                Target.GetComponent<AnimatronicAPI>()))
+        AnimatronicAPI animatronic = Target.GetComponent<AnimatronicAPI>();
+
+        GameObject MovingObject = Target.transform.parent.gameObject;
+
+        if (DoUpdateNode(
+                Node.GetComponent<NodeInfo>(),
+                Target.transform.parent.GetComponentInParent<NodeInfo>(),
+                animatronic))
         {
-            DoChangeParent(Node, Target);
-            DoMoveTowards(new Pose(Node.transform.position, Node.transform.rotation), Target.transform);
+            DoChangeParent(Node, MovingObject);
+            DoMoveTowards(
+                new Pose(Node.transform.position, Node.transform.rotation),
+                MovingObject.transform
+            );
+
             DoMoveEvent();
         }
         else
@@ -172,6 +173,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
             CurrentNode = Destination;
             Current.OccupyingAnimatronic = null;
             Destination.OccupyingAnimatronic = animatronic;
+            DoDiscoverRoom(Destination);
             return true;
         }
 
@@ -193,7 +195,11 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return false;
     }
 
-    public float DoTryNode(NodeInfo Node, NodeInfo CurrentNode, AnimatronicPersonality personality)
+    public float DoTryNode(
+        NodeInfo Node,
+        NodeInfo CurrentNode,
+        AnimatronicPersonality personality,
+        bool IgnoreBacktrack = false)
     {
         float num = 0;
         if (Node == null || CurrentNode == null)
@@ -211,7 +217,9 @@ public abstract class AnimatronicAPI : MonoBehaviour
                                                               r.OccupyingAnimatronic != this))
             return -1f;
 
-        if (!personality.AllowBacktrack.Allowed && Node == PreviousNode)
+        if (!IgnoreBacktrack &&
+            !personality.AllowBacktrack.Allowed &&
+            Node == PreviousNode)
             return -1f;
 
         if (!personality.AllowSameRoomMovement.Allowed &&
@@ -233,7 +241,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
 
         if (CandidateRoom != null && CandidateRoom.Depth >= 0)
         {
-            var MaxDepth = knownMap.Rooms
+            var MaxDepth = Knowledge.Map.Rooms
                 .Where(r => r != null)
                 .Select(r => r.Depth)
                 .DefaultIfEmpty(0)
@@ -304,14 +312,14 @@ public abstract class AnimatronicAPI : MonoBehaviour
             if (FindKnownRoom(GetRoomRoot(Destination)) == null)
                 continue;
 
-            var AlreadyKnown = knownMap.Connections.Exists(c =>
+            var AlreadyKnown = Knowledge.Map.Connections.Exists(c =>
                 c.From == Node &&
                 c.To == Destination &&
                 c.Connection == Connection.Connection);
 
             if (!AlreadyKnown)
             {
-                knownMap.Connections.Add(new KnownNodeConnection
+                Knowledge.Map.Connections.Add(new KnownNodeConnection
                 {
                     From = Node,
                     To = Destination,
@@ -327,7 +335,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
     }
 
 
-    private GameObject GetRoomRoot(RoomNode node)
+    public GameObject GetRoomRoot(RoomNode node)
     {
         if (node == null || node.transform.parent == null ||
             node.transform.parent.parent == null)
@@ -336,7 +344,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return node.transform.parent.parent.gameObject;
     }
 
-    private GameObject GetRoomRoot(NodeInfo node)
+    public GameObject GetRoomRoot(NodeInfo node)
     {
         if (node == null || node.transform.parent == null)
             return null;
@@ -345,12 +353,12 @@ public abstract class AnimatronicAPI : MonoBehaviour
     }
 
 
-    private KnownRoom FindKnownRoom(GameObject room)
+    public KnownRoom FindKnownRoom(GameObject room)
     {
-        return knownMap.Rooms.Find(r => r.Room == room);
+        return Knowledge.Map.Rooms.Find(r => r.Room == room);
     }
 
-    private KnownRoom AddKnownRoom(GameObject room)
+    public KnownRoom AddKnownRoom(GameObject room)
     {
         var known = FindKnownRoom(room);
 
@@ -363,31 +371,113 @@ public abstract class AnimatronicAPI : MonoBehaviour
             Depth = -1
         };
 
-        knownMap.Rooms.Add(known);
+        Knowledge.Map.Rooms.Add(known);
         return known;
     }
 
+
     public void DoInitializeKnownMap(NodeInfo StartingNode)
     {
-        knownMap.Rooms.Clear();
-        knownMap.Connections.Clear();
+        Knowledge.Map.Rooms.Clear();
+        Knowledge.Map.Connections.Clear();
 
         if (!Personality.Intelligence.KnowMap || StartingNode == null)
             return;
 
-        DoDiscoverRoom(StartingNode);
+        var StartingRoom = GetRoomRoot(StartingNode);
+
+        if (StartingRoom == null)
+            return;
+
+        Queue<GameObject> Queue = new();
+        HashSet<GameObject> Visited = new();
+
+        Queue.Enqueue(StartingRoom);
+        Visited.Add(StartingRoom);
+
+        // BFS: discover every room reachable through RoomNode connections.
+        while (Queue.Count > 0)
+        {
+            var CurrentRoom = Queue.Dequeue();
+
+            AddKnownRoom(CurrentRoom);
+
+            foreach (var RoomNode in
+                     CurrentRoom.GetComponentsInChildren<RoomNode>(true))
+            {
+                if (RoomNode == null || RoomNode.ConnectedNode == null)
+                    continue;
+
+                var AdjacentRoom = GetRoomRoot(RoomNode.ConnectedNode);
+
+                if (AdjacentRoom == null || !Visited.Add(AdjacentRoom))
+                    continue;
+
+                Queue.Enqueue(AdjacentRoom);
+            }
+        }
+
+        // Now that every reachable room is known, collect its
+        // individual NodeInfo navigation connections.
+        foreach (var KnownRoom in Knowledge.Map.Rooms)
+        {
+            if (KnownRoom == null || KnownRoom.Room == null)
+                continue;
+
+            foreach (var Node in
+                     KnownRoom.Room.GetComponentsInChildren<NodeInfo>(true))
+            {
+                if (Node == null)
+                    continue;
+
+                foreach (var Connection in Node.ConnectedNodes)
+                {
+                    if (Connection == null || Connection.Node == null)
+                        continue;
+
+                    var Destination =
+                        Connection.Node.GetComponent<NodeInfo>();
+
+                    if (Destination == null)
+                        continue;
+
+                    var DestinationRoom = GetRoomRoot(Destination);
+
+                    if (FindKnownRoom(DestinationRoom) == null)
+                        continue;
+
+                    var AlreadyKnown = Knowledge.Map.Connections.Exists(c =>
+                        c.From == Node &&
+                        c.To == Destination &&
+                        c.Connection == Connection.Connection);
+
+                    if (AlreadyKnown)
+                        continue;
+
+                    Knowledge.Map.Connections.Add(new KnownNodeConnection
+                    {
+                        From = Node,
+                        To = Destination,
+                        Connection = Connection.Connection
+                    });
+                }
+            }
+        }
+
+        DoUpdateKnownMap();
     }
+
 
     public void DoUpdateKnownMap()
     {
-        knownMap.Rooms.RemoveAll(r => r == null || r.Room == null);
+        Knowledge.Map.Rooms.RemoveAll(r => r == null || r.Room == null);
 
-        knownMap.Connections.RemoveAll(c =>
+        Knowledge.Map.Connections.RemoveAll(c =>
             c == null ||
             c.From == null ||
             c.To == null ||
-            !knownMap.Rooms.Exists(r => r.Room == GetRoomRoot(c.From)) ||
-            !knownMap.Rooms.Exists(r => r.Room == GetRoomRoot(c.To)) ||
+            !Knowledge.Map.Rooms.Exists(r => r.Room == GetRoomRoot(c.From)) ||
+            !Knowledge.Map.Rooms.Exists(r => r.Room == GetRoomRoot(c.To)) ||
             !c.From.ConnectedNodes.Exists(n =>
                 n.Node == c.To.gameObject &&
                 n.Connection == c.Connection)
@@ -397,7 +487,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
     }
 
 
-    private void DoCalculateMapDepth()
+    public void DoCalculateMapDepth()
     {
         // Every part of the geometry calculation uses known rooms only.
         var Footprints = GetKnownFootprints();
@@ -406,7 +496,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
 
         Dictionary<RoomNode, KnownRoom> RoomNodeOwners = new();
 
-        foreach (var Room in knownMap.Rooms)
+        foreach (var Room in Knowledge.Map.Rooms)
         {
             Room.Depth = -1;
             Graph[Room] = new HashSet<KnownRoom>();
@@ -453,7 +543,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         );
 
         // Identify depth-zero rooms using only known geometry.
-        foreach (var Room in knownMap.Rooms)
+        foreach (var Room in Knowledge.Map.Rooms)
         {
             if (Room.Room == null)
                 continue;
@@ -474,7 +564,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         // Multi-source BFS from all known depth-zero rooms.
         Queue<KnownRoom> Queue = new();
 
-        foreach (var Room in knownMap.Rooms)
+        foreach (var Room in Knowledge.Map.Rooms)
         {
             if (Room.Depth != 0)
                 continue;
@@ -495,6 +585,38 @@ public abstract class AnimatronicAPI : MonoBehaviour
                 Queue.Enqueue(Neighbor);
             }
         }
+    }
+
+    public void DoInitializeKnowledge()
+    {
+        Knowledge.KnowsOffice = Personality.Intelligence.KnowOffice;
+        Knowledge.KnowsUpgrades = Personality.Intelligence.KnowUpgrades;
+
+        DoInitializeKnownMap(CurrentNode);
+    }
+
+    public virtual void DoInitializeAI()
+    {
+        DoInitializeKnowledge();
+        DoResetMoveTimer();
+    }
+
+    public void DoDiscoverOffice()
+    {
+        Knowledge.KnowsOffice = true;
+        Knowledge.KnowsUpgrades = true;
+    }
+
+    public void DoForgetKnowledge()
+    {
+        if (!Personality.Intelligence.ForgetAfterNight)
+            return;
+
+        Knowledge.KnowsOffice = Personality.Intelligence.KnowOffice;
+        Knowledge.KnowsUpgrades = Personality.Intelligence.KnowUpgrades;
+
+        Knowledge.Map.Rooms.Clear();
+        Knowledge.Map.Connections.Clear();
     }
 
     #endregion
@@ -735,12 +857,17 @@ public abstract class AnimatronicAPI : MonoBehaviour
 
     public bool GetKnowOffice()
     {
-        return Personality.Intelligence.KnowOffice;
+        return Knowledge.KnowsOffice;
     }
 
     public bool GetKnowUpgrades()
     {
-        return Personality.Intelligence.KnowUpgrades;
+        return Knowledge.KnowsUpgrades;
+    }
+
+    public KnownMap GetKnownMap()
+    {
+        return Knowledge.Map;
     }
 
     public bool GetForgetAfterNight()
@@ -753,26 +880,21 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return Personality.Intelligence.AntNavigation;
     }
 
-    public KnownMap GetKnownMap()
-    {
-        return knownMap;
-    }
-
     public List<KnownRoom> GetKnownRooms()
     {
-        return knownMap.Rooms;
+        return Knowledge.Map.Rooms;
     }
 
     public List<KnownNodeConnection> GetKnownConnections()
     {
-        return knownMap.Connections;
+        return Knowledge.Map.Connections;
     }
 
-    private List<Footprint> GetKnownFootprints()
+    public List<Footprint> GetKnownFootprints()
     {
         List<Footprint> Result = new();
 
-        foreach (var Known in knownMap.Rooms)
+        foreach (var Known in Knowledge.Map.Rooms)
         {
             if (Known == null || Known.Room == null)
                 continue;
@@ -794,7 +916,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return Result;
     }
 
-    private Vector3[] GetColliderCorners(BoxCollider Collider)
+    public Vector3[] GetColliderCorners(BoxCollider Collider)
     {
         var Center = Collider.center;
         var Half = Collider.size * 0.5f;
@@ -818,7 +940,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return WorldCorners;
     }
 
-    private bool TryGetRoomBounds(
+    public bool TryGetRoomBounds(
         GameObject Room,
         List<Footprint> Footprints,
         out RoomBounds Bounds)
@@ -885,7 +1007,156 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return true;
     }
 
-    private void CalculateMapBounds(
+    public MapSide GetNearestMapSide(
+        RoomBounds Bounds,
+        Vector2 MapMin,
+        Vector2 MapMax)
+    {
+        var RoomMinX = float.PositiveInfinity;
+        var RoomMaxX = float.NegativeInfinity;
+        var RoomMinZ = float.PositiveInfinity;
+        var RoomMaxZ = float.NegativeInfinity;
+
+        foreach (var Corner in Bounds.Corners)
+        {
+            RoomMinX = Mathf.Min(RoomMinX, Corner.x);
+            RoomMaxX = Mathf.Max(RoomMaxX, Corner.x);
+            RoomMinZ = Mathf.Min(RoomMinZ, Corner.z);
+            RoomMaxZ = Mathf.Max(RoomMaxZ, Corner.z);
+        }
+
+        var Left = RoomMinX - MapMin.x;
+        var Right = MapMax.x - RoomMaxX;
+        var Bottom = RoomMinZ - MapMin.y;
+        var Top = MapMax.y - RoomMaxZ;
+
+        var Nearest = Left;
+        var Result = MapSide.Left;
+
+        if (Right < Nearest)
+        {
+            Nearest = Right;
+            Result = MapSide.Right;
+        }
+
+        if (Bottom < Nearest)
+        {
+            Nearest = Bottom;
+            Result = MapSide.Bottom;
+        }
+
+        if (Top < Nearest)
+            Result = MapSide.Top;
+
+        return Result;
+    }
+
+    public void GetFacingRoomFace(
+        RoomBounds Bounds,
+        Vector2 MapMin,
+        Vector2 MapMax,
+        out int FaceIndex,
+        out Vector3 FaceStart,
+        out Vector3 FaceEnd,
+        out Vector3 Direction)
+    {
+        var Side = GetNearestMapSide(Bounds, MapMin, MapMax);
+
+        var TargetDirection = Side switch
+        {
+            MapSide.Left => Vector3.left,
+            MapSide.Right => Vector3.right,
+            MapSide.Bottom => Vector3.back,
+            _ => Vector3.forward
+        };
+
+        var Corners = Bounds.Corners;
+
+        Vector3[] Normals =
+        {
+            -Bounds.Room.transform.right,
+            Bounds.Room.transform.forward,
+            Bounds.Room.transform.right,
+            -Bounds.Room.transform.forward
+        };
+
+        int[,] FaceCorners =
+        {
+            { 0, 1 },
+            { 1, 2 },
+            { 2, 3 },
+            { 3, 0 }
+        };
+
+        FaceIndex = 0;
+        var BestDot = float.NegativeInfinity;
+
+        for (var i = 0; i < 4; i++)
+        {
+            var Normal = Vector3.ProjectOnPlane(
+                Normals[i], Vector3.up
+            ).normalized;
+
+            var Dot = Vector3.Dot(Normal, TargetDirection);
+
+            if (Dot > BestDot)
+            {
+                BestDot = Dot;
+                FaceIndex = i;
+            }
+        }
+
+        FaceStart = Corners[FaceCorners[FaceIndex, 0]];
+        FaceEnd = Corners[FaceCorners[FaceIndex, 1]];
+
+        Direction = Vector3.ProjectOnPlane(
+            Normals[FaceIndex], Vector3.up
+        ).normalized;
+    }
+    
+    public List<GameObject> GetValidNodes(bool ignoreBacktrack)
+    {
+        List<GameObject> validNodes = new();
+
+        foreach (var connection in CurrentNode.ConnectedNodes)
+        {
+            if (connection == null || connection.Node == null)
+                continue;
+
+            NodeInfo destination =
+                connection.Node.GetComponent<NodeInfo>();
+
+            if (destination == null)
+                continue;
+            
+            float preference = DoTryNode(
+                destination,
+                CurrentNode,
+                Personality,
+                ignoreBacktrack
+            );
+            Debug.Log(
+                $"IgnoreBacktrack={ignoreBacktrack} | " +
+                $"From={(CurrentNode != null ? CurrentNode.name : "NULL")} | " +
+                $"To={(destination != null ? destination.name : "NULL")} | " +
+                $"Preference={preference} | " +
+                $"Previous={(PreviousNode != null ? PreviousNode.name : "NULL")}"
+            );
+
+            if (preference < 0f)
+                continue;
+
+            validNodes.Add(connection.Node);
+        }
+
+        return validNodes;
+    }
+
+    #endregion
+
+    #region Misc.
+
+    public void CalculateMapBounds(
         List<Footprint> Footprints,
         out Vector2 Min,
         out Vector2 Max)
@@ -911,7 +1182,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         }
     }
 
-    private RoomTest TestRoom(
+    public RoomTest TestRoom(
         RoomBounds Bounds,
         Vector2 MapMin,
         Vector2 MapMax,
@@ -978,114 +1249,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return new RoomTest { Blocked = Blocked };
     }
 
-    private MapSide GetNearestMapSide(
-        RoomBounds Bounds,
-        Vector2 MapMin,
-        Vector2 MapMax)
-    {
-        var RoomMinX = float.PositiveInfinity;
-        var RoomMaxX = float.NegativeInfinity;
-        var RoomMinZ = float.PositiveInfinity;
-        var RoomMaxZ = float.NegativeInfinity;
-
-        foreach (var Corner in Bounds.Corners)
-        {
-            RoomMinX = Mathf.Min(RoomMinX, Corner.x);
-            RoomMaxX = Mathf.Max(RoomMaxX, Corner.x);
-            RoomMinZ = Mathf.Min(RoomMinZ, Corner.z);
-            RoomMaxZ = Mathf.Max(RoomMaxZ, Corner.z);
-        }
-
-        var Left = RoomMinX - MapMin.x;
-        var Right = MapMax.x - RoomMaxX;
-        var Bottom = RoomMinZ - MapMin.y;
-        var Top = MapMax.y - RoomMaxZ;
-
-        var Nearest = Left;
-        var Result = MapSide.Left;
-
-        if (Right < Nearest)
-        {
-            Nearest = Right;
-            Result = MapSide.Right;
-        }
-
-        if (Bottom < Nearest)
-        {
-            Nearest = Bottom;
-            Result = MapSide.Bottom;
-        }
-
-        if (Top < Nearest)
-            Result = MapSide.Top;
-
-        return Result;
-    }
-
-    private void GetFacingRoomFace(
-        RoomBounds Bounds,
-        Vector2 MapMin,
-        Vector2 MapMax,
-        out int FaceIndex,
-        out Vector3 FaceStart,
-        out Vector3 FaceEnd,
-        out Vector3 Direction)
-    {
-        var Side = GetNearestMapSide(Bounds, MapMin, MapMax);
-
-        var TargetDirection = Side switch
-        {
-            MapSide.Left => Vector3.left,
-            MapSide.Right => Vector3.right,
-            MapSide.Bottom => Vector3.back,
-            _ => Vector3.forward
-        };
-
-        var Corners = Bounds.Corners;
-
-        Vector3[] Normals =
-        {
-            -Bounds.Room.transform.right,
-            Bounds.Room.transform.forward,
-            Bounds.Room.transform.right,
-            -Bounds.Room.transform.forward
-        };
-
-        int[,] FaceCorners =
-        {
-            { 0, 1 },
-            { 1, 2 },
-            { 2, 3 },
-            { 3, 0 }
-        };
-
-        FaceIndex = 0;
-        var BestDot = float.NegativeInfinity;
-
-        for (var i = 0; i < 4; i++)
-        {
-            var Normal = Vector3.ProjectOnPlane(
-                Normals[i], Vector3.up
-            ).normalized;
-
-            var Dot = Vector3.Dot(Normal, TargetDirection);
-
-            if (Dot > BestDot)
-            {
-                BestDot = Dot;
-                FaceIndex = i;
-            }
-        }
-
-        FaceStart = Corners[FaceCorners[FaceIndex, 0]];
-        FaceEnd = Corners[FaceCorners[FaceIndex, 1]];
-
-        Direction = Vector3.ProjectOnPlane(
-            Normals[FaceIndex], Vector3.up
-        ).normalized;
-    }
-
-    private bool TryExtendPointToMapBoundary(
+    public bool TryExtendPointToMapBoundary(
         Vector3 Point,
         Vector3 Direction,
         Vector2 MapMin,
@@ -1140,13 +1304,13 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return true;
     }
 
-    private bool PolygonsIntersect(Vector2[] A, Vector2[] B)
+    public bool PolygonsIntersect(Vector2[] A, Vector2[] B)
     {
         return !HasSeparatingAxis(A, B) &&
                !HasSeparatingAxis(B, A);
     }
 
-    private bool HasSeparatingAxis(Vector2[] Source, Vector2[] Other)
+    public bool HasSeparatingAxis(Vector2[] Source, Vector2[] Other)
     {
         for (var i = 0; i < Source.Length; i++)
         {
@@ -1169,7 +1333,7 @@ public abstract class AnimatronicAPI : MonoBehaviour
         return false;
     }
 
-    private void ProjectPolygon(
+    public void ProjectPolygon(
         Vector2[] Polygon,
         Vector2 Axis,
         out float Min,

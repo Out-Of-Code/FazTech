@@ -24,6 +24,7 @@ public class PowerManager : MonoBehaviour
     [Space(100)] public TMP_Text PowerLevelText;
 
     public UnityEvent OnBlackout;
+    [SerializeField]
     private int currentUsage = 1; // Starts at 1 for the office Fan
     public bool IsBlackout { get; private set; }
 

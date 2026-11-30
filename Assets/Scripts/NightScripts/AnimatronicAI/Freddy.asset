@@ -29,9 +29,9 @@ MonoBehaviour:
   AllowCamMove:
     Allowed: 0
   AllowWander:
-    Allowed: 0
+    Allowed: 1
   AllowAwayMovement:
-    Allowed: 0
+    Allowed: 1
   AllowIndirectMovement:
     Allowed: 0
   AllowSameRoomMovement:

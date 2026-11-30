@@ -1,3 +1,4 @@
+using FazTech.AIDictionary;
 using UnityEngine;
 
 public enum ConnectionType
@@ -11,6 +12,7 @@ public class RoomNode : MonoBehaviour
 {
     public ConnectionType Connection;
     public RoomNode ConnectedNode;
+    public Direction EntranceDirection;
 
     private void Update()
     {

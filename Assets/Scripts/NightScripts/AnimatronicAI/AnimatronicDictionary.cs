@@ -6,6 +6,7 @@ namespace FazTech.AIDictionary
 {
     public enum Direction
     {
+        nil = 0,
         Left,
         Right,
         Back,
@@ -21,7 +22,7 @@ namespace FazTech.AIDictionary
     [Serializable]
     public enum AnimatronicType
     {
-        None = 0,
+        nil = 0,
         NodeMover,
         FoxyRush,
         Phantom
@@ -132,14 +133,12 @@ namespace FazTech.AIDictionary
     }
 
     [Serializable]
-    public class
-        AllowPlayerDetection : RuleDefinition // allows/disallows directly detecting the player's presence (gives verbose info about the player)
+    public class AllowPlayerDetection : RuleDefinition // allows/disallows directly detecting the player's presence (gives verbose info about the player)
     {
     }
 
     [Serializable]
-    public class
-        AllowPlayerActionInterruption : RuleDefinition // allows/disallows player actions interrupting current behavior
+    public class AllowPlayerActionInterruption : RuleDefinition // allows/disallows player actions interrupting current behavior
     {
     }
 
@@ -270,6 +269,15 @@ namespace FazTech.AIDictionary
     {
         public GameObject Room;
         public int Depth;
+    }
+    
+    [Serializable]
+    public class AnimatronicKnowledge
+    {
+        public bool KnowsOffice;
+        public bool KnowsUpgrades;
+
+        public KnownMap Map = new();
     }
 
 
