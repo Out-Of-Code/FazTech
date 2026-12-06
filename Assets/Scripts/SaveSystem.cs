@@ -9,8 +9,8 @@ using UnityEngine.SceneManagement;
 public class GameSave
 {
     public PizzeriaSave Pizzeria = new();
-
     public List<AnimatronicSave> AnimatronicSaves = new();
+    public List<RoomInventoryEntrySave> RoomInventory = new();
     // Future:
     // public int Money;
     // public List<string> Unlocks;
@@ -21,6 +21,13 @@ public class GameSave
 public class AnimatronicSave
 {
     public OwnedAnimatronic Animatronic;
+}
+
+[Serializable]
+public class RoomInventoryEntrySave
+{
+    public string RoomID;
+    public int Quantity;
 }
 
 [Serializable]
@@ -60,6 +67,9 @@ public class SavedNodeConnection
 public class SaveSystem : MonoBehaviour
 {
     public GameSave Save = new();
+    [SerializeField] private AnimatronicInventory AnimatronicInventory;
+    [SerializeField] private RoomInventory RoomInventory;
+    [SerializeField] private AnimatronicDatabase AnimatronicDatabase;
 
     public void SavePizzeria(RoomPlacement placement)
     {
@@ -109,10 +119,39 @@ public class SaveSystem : MonoBehaviour
             Debug.Log($"Saving {roomSave.RoomID} with ID: {roomSave.InstanceID}");
             Save.Pizzeria.Rooms.Add(roomSave);
         }
-
+        SaveRoomInventory();
+        SaveAnimatronicInventory();
         var json = JsonUtility.ToJson(Save, true);
         File.WriteAllText(Path.Combine(Application.persistentDataPath, "playerSave.json"), json);
         Debug.Log(Application.persistentDataPath);
         SceneManager.LoadScene("Night");
+    }
+    
+    public void SaveRoomInventory()
+    {
+        Save.RoomInventory.Clear();
+
+        foreach (var room in RoomInventory.Rooms)
+        {
+            var entry = new RoomInventoryEntrySave
+            {
+                RoomID = room.RoomData.name,
+                Quantity = room.Quantity
+            };
+
+            Save.RoomInventory.Add(entry);
+        }
+    }
+    public void SaveAnimatronicInventory()
+    {
+        Save.AnimatronicSaves.Clear();
+
+        foreach (var animatronic in AnimatronicInventory.Animatronics)
+        {
+            Save.AnimatronicSaves.Add(new AnimatronicSave
+            {
+                Animatronic = animatronic
+            });
+        }
     }
 }

@@ -17,11 +17,14 @@ public class RoomInventory : MonoBehaviour
     public Transform Content;
     public GameObject RoomEntryPrefab;
     public RectTransform InventoryPanel;
-    public RoomPlacement Placement;
+    public RoomPlacement Placement; 
     private readonly List<GameObject> Buttons = new();
+    private bool Initialized;
 
-    private void Start()
+    public void InitializeUI()
     {
+        if (Initialized) return;
+        Initialized = true;
         foreach (var room in Rooms)
         {
             var entry = Instantiate(RoomEntryPrefab, Content);
@@ -92,5 +95,22 @@ public class RoomInventory : MonoBehaviour
             return;
         button.GetComponent<RoomInventoryButton>().Text.text = room.RoomData.DisplayName + " X" + room.Quantity;
         button.gameObject.SetActive(true);
+    }
+    
+    public void SetRoomQuantity(RoomInfo roomData, int quantity)
+    {
+        var room = Rooms.Find(r => r.RoomData == roomData);
+
+        if (room == null)
+        {
+            Rooms.Add(new RoomInventoryEntry
+            {
+                RoomData = roomData,
+                Quantity = quantity
+            });
+            return;
+        }
+
+        room.Quantity = quantity;
     }
 }

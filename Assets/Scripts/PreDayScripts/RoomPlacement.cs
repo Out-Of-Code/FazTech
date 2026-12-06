@@ -36,11 +36,15 @@ public class RoomPlacement : MonoBehaviour
     private Vector3 DragOffset;
     private RoomNode SelectedNode;
     private Vector3 WorldMousePos;
+    private bool LoadedFromSave;
 
     private void Start()
     {
         RoomSelected = new Room();
-        RegisterExistingRooms();
+
+        if (!LoadedFromSave)
+            RegisterExistingRooms();
+
         CreateOfficeButtons();
     }
 
@@ -663,5 +667,83 @@ public class RoomPlacement : MonoBehaviour
         Position += OfficeMenuOffset;
         OfficeMenu.transform.position = Position;
         OfficeMenu.SetActive(true);
+    }
+    public void LoadSavedRooms(List<SavedRoom> savedRooms, RoomDatabase database)
+    {
+        LoadedFromSave = true;
+
+        // Remove the default rooms from the scene.
+        var existingRooms = FindObjectsByType<RoomInstance>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None
+        );
+
+        foreach (var room in existingRooms)
+            Destroy(room.gameObject);
+
+        AllRooms.Clear();
+
+        // Reconstruct the saved rooms.
+        foreach (var savedRoom in savedRooms)
+        {
+            RoomInfo roomInfo = database.GetRoomInfo(savedRoom.RoomID);
+
+            if (roomInfo == null)
+            {
+                Debug.LogWarning("Unknown Room ID: " + savedRoom.RoomID);
+                continue;
+            }
+
+            GameObject roomObject = Instantiate(
+                roomInfo.RoomPrefab,
+                savedRoom.Position,
+                savedRoom.Rotation
+            );
+
+            RegisterRoom(roomObject);
+
+            Room registeredRoom = AllRooms.Find(
+                r => r.RoomTransform == roomObject.transform
+            );
+
+            registeredRoom.InstanceID = savedRoom.InstanceID;
+        }
+        foreach (var savedRoom in savedRooms)
+        {
+            Room currentRoom = AllRooms.Find(
+                r => r.InstanceID == savedRoom.InstanceID
+            );
+
+            if (currentRoom == null)
+                continue;
+
+            foreach (var connection in savedRoom.Connections)
+            {
+                Room destinationRoom = AllRooms.Find(
+                    r => r.InstanceID == connection.ConnectedRoomInstanceID
+                );
+
+                if (destinationRoom == null)
+                {
+                    Debug.LogWarning("Could not find connected room: " + connection.ConnectedRoomInstanceID);
+                    continue;
+                }
+
+                if (connection.NodeIndex >= currentRoom.Nodes.Length ||
+                    connection.ConnectedNodeIndex >= destinationRoom.Nodes.Length)
+                {
+                    Debug.LogWarning("Invalid node index in saved connection.");
+                    continue;
+                }
+
+                RoomNode node = currentRoom.Nodes[connection.NodeIndex];
+                RoomNode connectedNode = destinationRoom.Nodes[connection.ConnectedNodeIndex];
+
+                node.ConnectedNode = connectedNode;
+                connectedNode.ConnectedNode = node;
+            }
+        }
+
+        Debug.Log($"Loaded {AllRooms.Count} saved rooms.");
     }
 }

@@ -5,14 +5,21 @@ using UnityEngine;
 public class RoomDatabase : ScriptableObject
 {
     public List<RoomInfo> Rooms = new();
+    
+    public RoomInfo GetRoomInfo(string roomID)
+    {
+        return Rooms.Find(r => r.name == roomID);
+    }
+
+    public GameObject GetRoomPrefab(string roomID)
+    {
+        var room = GetRoomInfo(roomID);
+        return room != null ? room.RoomPrefab : null;
+    }
 
     public GameObject GetNightPrefab(string roomID)
     {
-        var room = Rooms.Find(r => r.name == roomID);
-
-        if (room == null)
-            return null;
-
-        return room.NightPrefab;
+        var room = GetRoomInfo(roomID);
+        return room != null ? room.NightPrefab : null;
     }
 }

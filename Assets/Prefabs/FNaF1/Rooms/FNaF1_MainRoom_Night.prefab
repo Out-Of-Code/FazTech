@@ -268,7 +268,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bdbc1bde774469a4198127c6c6228ca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NodeInfo
-  NodeID: 
+  NodeID: FNaF1_MainRoom_Foxy_Spawn
   AllowedTypes: 02000000
   NodePrefabs:
   - Prefab: {fileID: 940625474897944050, guid: 477f1b7c435c8c24a980b0a976ea5ad7, type: 3}
@@ -3583,7 +3583,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bdbc1bde774469a4198127c6c6228ca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NodeInfo
-  NodeID: 
+  NodeID: FNaF1_MainRoom_Freddy_Spawn
   AllowedTypes: 01000000
   NodePrefabs:
   - Prefab: {fileID: 940625474897944050, guid: 7fa04a814eb2a404a9d6038ffcb1b9c8, type: 3}
@@ -5503,7 +5503,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bdbc1bde774469a4198127c6c6228ca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NodeInfo
-  NodeID: 
+  NodeID: FNaF1_MainRoom_Bonnie_Spawn
   AllowedTypes: 01000000
   NodePrefabs:
   - Prefab: {fileID: 940625474897944050, guid: 6b64649a848ef3e4eaed68419c17337b, type: 3}
@@ -6527,7 +6527,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bdbc1bde774469a4198127c6c6228ca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NodeInfo
-  NodeID: 
+  NodeID: FNaF1_MainRoom_Chica_Spawn
   AllowedTypes: 01000000
   NodePrefabs:
   - Prefab: {fileID: 940625474897944050, guid: 2d7d48aa1d7d9d74a9caeeb5a88d235e, type: 3}
@@ -7185,18 +7185,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: FNaF1_MainRoom
       objectReference: {fileID: 0}
-    - target: {fileID: 3663886431469627042, guid: cffd7632f98b9084e8995c0f50e2ce4e, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -5.55
-      objectReference: {fileID: 0}
-    - target: {fileID: 3922270647623314971, guid: cffd7632f98b9084e8995c0f50e2ce4e, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 2.38
-      objectReference: {fileID: 0}
-    - target: {fileID: 3922270647623314971, guid: cffd7632f98b9084e8995c0f50e2ce4e, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.0000001937151
-      objectReference: {fileID: 0}
     - target: {fileID: 5337492209669678086, guid: cffd7632f98b9084e8995c0f50e2ce4e, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.00000008940697
@@ -7236,10 +7224,6 @@ PrefabInstance:
     - target: {fileID: 5337492209669678086, guid: cffd7632f98b9084e8995c0f50e2ce4e, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6432800181468966527, guid: cffd7632f98b9084e8995c0f50e2ce4e, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 4.75
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

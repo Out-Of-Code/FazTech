@@ -4,5 +4,5 @@ using System;
 public class OwnedAnimatronic
 {
     public string ID;
-    public AnimatronicPersonality Personality;
+    public string PersonalityID;
 }
